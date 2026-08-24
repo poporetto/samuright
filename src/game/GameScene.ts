@@ -273,11 +273,7 @@ export class GameScene extends Phaser.Scene {
         target.shakeY = Math.cos(this.questionElapsed * .043 + target.effectPhase) * 3
         target.container.x += target.shakeX; target.container.y += target.shakeY
       }
-      if (target.effect) {
-        const pulse = .62 + Math.sin(this.questionElapsed * .01 + target.effectPhase) * .22
-        target.effect.setAlpha(pulse)
-        target.effect.setScale(1 + Math.sin(this.questionElapsed * .008 + target.effectPhase) * .035)
-      }
+      if (target.effect) this.updateMasterEffect(target)
       if (this.currentMasterTechnique === 'void' && this.questionNumber <= 3) target.label.setAlpha(this.questionElapsed >= 2000 ? 0 : 1)
       target.container.rotation = Phaser.Math.Clamp(target.container.rotation + target.vx * 0.00000025 * frameDelta, -0.052, 0.052)
       if (target.container.x < -180 || target.container.x > width + 180 || target.container.y > height + 100) {
@@ -324,6 +320,7 @@ export class GameScene extends Phaser.Scene {
       const fromLeft = index % 2 === 0
       const x = fromLeft ? -cardWidth / 2 : w + cardWidth / 2
       const y = rows[index] + Phaser.Math.Between(-24, 24)
+      const effectPhase = index * 1.9 + Math.random()
       const background = this.add.graphics()
       background.fillStyle(0xffffff, 0.97)
       background.lineStyle(1.5, 0xc6a15b, 0.75)
@@ -334,14 +331,16 @@ export class GameScene extends Phaser.Scene {
         fontFamily: 'Inter, system-ui, sans-serif', fontSize: `${fontSize}px`, color: '#202322',
       }).setOrigin(0.5)
       const children: Phaser.GameObjects.GameObject[] = [background, label]
-      const effect = this.createMasterEffect(cardWidth, cardHeight)
+      const effect = this.createMasterEffect()
       if (effect) children.push(effect)
       const container = this.add.container(x, y, children).setSize(cardWidth, cardHeight).setDepth(10)
       container.rotation = Phaser.Math.FloatBetween(-0.035, 0.035)
       const duration = Phaser.Math.Between(6500, 8200)
       const vx = (fromLeft ? 1 : -1) * (w + cardWidth * 2) / (duration / 1000)
       const vy = Phaser.Math.Between(-10, 14)
-      this.targets.push({ container, meaning: answer, correct: answer === answerFor(this.current, this.questionMode), vx, vy, resolved: false, width: cardWidth, height: cardHeight, fontSize, label, effect, effectPhase: index * 1.9 + Math.random(), shakeX: 0, shakeY: 0 })
+      const target = { container, meaning: answer, correct: answer === answerFor(this.current, this.questionMode), vx, vy, resolved: false, width: cardWidth, height: cardHeight, fontSize, label, effect, effectPhase, shakeX: 0, shakeY: 0 }
+      this.targets.push(target)
+      if (effect) this.updateMasterEffect(target)
     })
   }
 
@@ -719,26 +718,125 @@ export class GameScene extends Phaser.Scene {
     gameEvents.emit('battle', { type: 'ability', ...copy[crest] })
   }
 
-  private createMasterEffect(width: number, height: number) {
+  private createMasterEffect() {
     if (!this.currentMasterTechnique || this.questionNumber > 3) return undefined
-    if (this.currentMasterTechnique !== 'fire' && this.currentMasterTechnique !== 'water') return undefined
-    const effect = this.add.graphics().setDepth(3)
-    if (this.currentMasterTechnique === 'fire') {
-      effect.fillStyle(0xff6a20, .22)
-      for (let x = -width / 2 + 14; x < width / 2; x += 25) {
-        effect.fillTriangle(x - 8, height / 2 - 3, x + 8, height / 2 - 3, x, height / 2 - Phaser.Math.Between(25, 47))
+    return this.add.graphics().setDepth(3)
+  }
+
+  private updateMasterEffect(target: Target) {
+    const crest = this.currentMasterTechnique
+    const effect = target.effect
+    if (!crest || !effect || this.questionNumber > 3) return
+    const { width, height, effectPhase } = target
+    const time = this.questionElapsed / 1000 + effectPhase
+    const left = -width / 2
+    const top = -height / 2
+    effect.clear()
+
+    if (crest === 'wind') {
+      effect.fillStyle(0xdff4ec, .12)
+      effect.fillRoundedRect(left + 3, top + 3, width - 6, height - 6, 18)
+      for (let band = 0; band < 3; band++) {
+        const travel = ((time * (48 + band * 8) + band * width * .42) % (width + 70)) - width / 2 - 35
+        const y = -19 + band * 18 + Math.sin(time * 3.2 + band) * 4
+        effect.lineStyle(2.2 - band * .25, band === 1 ? 0xd7eee7 : 0x76b7a7, .5 - band * .08)
+        for (let segment = 0; segment < 6; segment++) {
+          const x1 = travel - 30 + segment * 14
+          const x2 = x1 + 14
+          const y1 = y + Math.sin(segment * .9 + time * 2) * 5
+          const y2 = y + Math.sin((segment + 1) * .9 + time * 2) * 5
+          effect.lineBetween(x1, y1, x2, y2)
+        }
       }
-      effect.lineStyle(3, 0x7f5cff, .5)
-      effect.strokeRoundedRect(-width / 2 + 4, -height / 2 + 4, width - 8, height - 8, 17)
-    } else {
-      effect.lineStyle(4, 0x56b7d8, .34)
-      effect.strokeEllipse(0, -10, width * .82, 24)
-      effect.lineStyle(3, 0xb7ebf3, .45)
-      effect.strokeEllipse(0, 10, width * .62, 18)
-      effect.fillStyle(0x4ba8c7, .09)
-      effect.fillRoundedRect(-width / 2 + 3, -height / 2 + 3, width - 6, height - 6, 18)
+      effect.fillStyle(0x7cae87, .55)
+      const leafX = ((time * 72) % (width + 30)) - width / 2 - 15
+      effect.fillTriangle(leafX - 5, -4, leafX + 6, -8, leafX + 1, 2)
+      return
     }
-    return effect
+
+    if (crest === 'fire') {
+      effect.fillStyle(0x6f38a8, .06)
+      effect.fillRoundedRect(left + 3, top + 3, width - 6, height - 6, 18)
+      const flameCount = 8
+      for (let index = 0; index < flameCount; index++) {
+        const x = left + 13 + index * ((width - 26) / (flameCount - 1))
+        const flameHeight = 20 + (Math.sin(time * 7 + index * 1.7) + 1) * 9
+        effect.fillStyle(index % 2 ? 0xef583b : 0x7d53bf, .44)
+        effect.fillTriangle(x - 9, height / 2 - 4, x + 9, height / 2 - 4, x + Math.sin(time * 5 + index) * 4, height / 2 - flameHeight)
+        effect.fillStyle(0xffc85a, .56)
+        effect.fillTriangle(x - 4, height / 2 - 4, x + 5, height / 2 - 4, x + 1, height / 2 - flameHeight * .58)
+      }
+      effect.lineStyle(2.4, 0x7f5cff, .48 + Math.sin(time * 6) * .12)
+      effect.strokeRoundedRect(left + 4, top + 4, width - 8, height - 8, 17)
+      return
+    }
+
+    if (crest === 'earth') {
+      effect.fillStyle(0xb88a4a, .11)
+      effect.fillRoundedRect(left + 3, top + 3, width - 6, height - 6, 18)
+      effect.lineStyle(2.2, 0x75522d, .5)
+      const crackShift = Math.sin(time * 13) * 1.5
+      const cracks = [-.31, .04, .34]
+      for (let index = 0; index < cracks.length; index++) {
+        const x = width * cracks[index] + crackShift * (index - 1)
+        effect.beginPath()
+        effect.moveTo(x, top + 5)
+        effect.lineTo(x - 5, -12)
+        effect.lineTo(x + 4, 1)
+        effect.lineTo(x - 3, 15)
+        effect.lineTo(x + 3, height / 2 - 5)
+        effect.strokePath()
+        effect.lineBetween(x + 2, 2, x + 11, -5)
+      }
+      for (let index = 0; index < 5; index++) {
+        const dustX = left + 20 + index * ((width - 40) / 4) + Math.sin(time * 4 + index) * 5
+        const dustY = height / 2 - 8 - Math.abs(Math.sin(time * 3 + index)) * 6
+        effect.fillStyle(index % 2 ? 0xc7a56a : 0x9c7440, .32)
+        effect.fillCircle(dustX, dustY, 2.5 + index % 2)
+      }
+      effect.lineStyle(2.3, 0x9f7b43, .48)
+      effect.strokeRoundedRect(left + 4, top + 4, width - 8, height - 8, 17)
+      return
+    }
+
+    if (crest === 'water') {
+      effect.fillStyle(0x4ba8c7, .1)
+      effect.fillRoundedRect(left + 3, top + 3, width - 6, height - 6, 18)
+      for (let index = 0; index < 3; index++) {
+        const ripple = (time * 34 + index * 38) % 104
+        const rippleWidth = width * (.3 + ripple / 155)
+        const rippleHeight = 10 + ripple * .13
+        const y = -17 + index * 17 + Math.sin(time * 2.8 + index) * 4
+        effect.lineStyle(3 - index * .45, index === 1 ? 0xd8f6f4 : 0x4caccb, .5 - ripple / 300)
+        effect.strokeEllipse(Math.sin(time * 1.8 + index) * 15, y, rippleWidth, rippleHeight)
+      }
+      effect.lineStyle(2, 0x79cee0, .4)
+      for (let segment = 0; segment < 7; segment++) {
+        const x1 = left + 8 + segment * ((width - 16) / 7)
+        const x2 = left + 8 + (segment + 1) * ((width - 16) / 7)
+        const y1 = Math.sin(time * 4 + segment * .75) * 6
+        const y2 = Math.sin(time * 4 + (segment + 1) * .75) * 6
+        effect.lineBetween(x1, y1, x2, y2)
+      }
+      return
+    }
+
+    const vanished = this.questionElapsed >= 2000
+    effect.fillStyle(0x2d2740, vanished ? .16 : .07)
+    effect.fillRoundedRect(left + 3, top + 3, width - 6, height - 6, 18)
+    for (let index = 0; index < 12; index++) {
+      const orbit = time * (.55 + index % 3 * .15) + index * 1.7
+      const x = Math.sin(orbit) * (width * .44)
+      const y = Math.cos(orbit * 1.35) * (height * .4)
+      effect.fillStyle(index % 3 === 0 ? 0xc5b3e6 : 0x4d405f, vanished ? .48 : .24)
+      effect.fillCircle(x, y, 1.5 + index % 2)
+    }
+    effect.lineStyle(2, 0x665579, vanished ? .5 : .3)
+    const gap = 18
+    for (let x = left + 8; x < width / 2 - 8; x += gap) {
+      effect.lineBetween(x, top + 4, Math.min(x + 9, width / 2 - 8), top + 4)
+      effect.lineBetween(x, height / 2 - 4, Math.min(x + 9, width / 2 - 8), height / 2 - 4)
+    }
   }
 
   private activateCrest(crest: CrestId) {

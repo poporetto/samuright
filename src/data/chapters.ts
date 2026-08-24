@@ -1009,16 +1009,33 @@ const chapterTemplate: ChapterTemplate[] = [
 export const getChapters = (level: JlptLevel): Chapter[] => {
   const vocabulary = JLPT_VOCABULARY[level]
   const selectWords = (indices: number[]) => indices.map((index) => vocabulary[index % vocabulary.length])
-  return chapterTemplate.map(({ indices, ...chapter }) => ({
-    ...chapter,
-    id: `${level.toLowerCase()}-${chapter.id}`,
-    words: selectWords(indices),
-    parts: chapter.parts?.map(({ indices: partIndices, ...part }) => ({
-      ...part,
-      id: `${level.toLowerCase()}-${chapter.id}-${part.id}`,
-      words: selectWords(partIndices),
-    })),
-  }))
+  const stageCount = chapterTemplate.reduce((total, chapter) => total + (chapter.parts?.length ?? 0), 0)
+  const sampledIndices = level === 'N5' ? [] : Array.from(
+    { length: Math.min(vocabulary.length, stageCount * 10) },
+    (_, index) => Math.floor(index * vocabulary.length / Math.min(vocabulary.length, stageCount * 10)),
+  )
+  let stageIndex = 0
+
+  return chapterTemplate.map(({ indices, ...chapter }) => {
+    const parts = chapter.parts?.map(({ indices: partIndices, ...part }) => {
+      const words = level === 'N5'
+        ? selectWords(partIndices)
+        : selectWords(sampledIndices.slice(stageIndex * 10, (stageIndex + 1) * 10))
+      stageIndex += 1
+      return {
+        ...part,
+        id: `${level.toLowerCase()}-${chapter.id}-${part.id}`,
+        words,
+      }
+    })
+
+    return {
+      ...chapter,
+      id: `${level.toLowerCase()}-${chapter.id}`,
+      words: level === 'N5' ? selectWords(indices) : (parts?.at(-1)?.words ?? []),
+      parts,
+    }
+  })
 }
 
 export const CHAPTERS = getChapters('N5')

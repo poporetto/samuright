@@ -17,12 +17,26 @@ const vocabularyModule = await loadTypeScriptModule('src/data/jlptVocabulary.ts'
 const { getChapters } = chaptersModule
 const { JLPT_LEVELS, JLPT_VOCABULARY } = vocabularyModule
 const wordKey = (word) => `${word.japanese}|${word.reading}|${word.meaning}`
+const expectedDeckSizes = { N5: 150, N4: 632, N3: 1784, N2: 1793, N1: 3463 }
 
 for (const level of JLPT_LEVELS) {
   const deck = JLPT_VOCABULARY[level]
   const deckKeys = new Set(deck.map(wordKey))
   const chapters = getChapters(level)
   const stages = chapters.flatMap((chapter) => chapter.parts ?? [])
+
+  if (deck.length !== expectedDeckSizes[level]) {
+    throw new Error(`${level}: expected ${expectedDeckSizes[level]} cards, found ${deck.length}`)
+  }
+  if (deckKeys.size !== deck.length) throw new Error(`${level}: deck contains duplicate cards`)
+  for (const word of deck) {
+    if (!word.japanese.trim() || !word.reading.trim() || !word.meaning.trim()) {
+      throw new Error(`${level}: deck contains an incomplete card: ${JSON.stringify(word)}`)
+    }
+    if (/#NAME\?|TODO/i.test(word.meaning) || /[\u0370-\u03ff]/u.test(word.japanese)) {
+      throw new Error(`${level}: deck contains malformed source data: ${JSON.stringify(word)}`)
+    }
+  }
 
   if (chapters.length !== 11) throw new Error(`${level}: expected 11 chapters, found ${chapters.length}`)
   if (stages.length !== 33) throw new Error(`${level}: expected 33 stages, found ${stages.length}`)
@@ -35,8 +49,10 @@ for (const level of JLPT_LEVELS) {
   }
 
   const storyKeys = new Set(stages.flatMap((stage) => stage.words).map(wordKey))
-  const missing = deck.filter((word) => !storyKeys.has(wordKey(word)))
-  if (missing.length) throw new Error(`${level}: story is missing ${missing.map((word) => word.japanese).join(', ')}`)
+  const expectedStoryCoverage = Math.min(deck.length, stages.length * 10)
+  if (storyKeys.size !== expectedStoryCoverage) {
+    throw new Error(`${level}: story should sample ${expectedStoryCoverage} unique cards, found ${storyKeys.size}`)
+  }
 
-  console.log(`${level}: ${storyKeys.size}/${deck.length} unique words covered across ${stages.length} stages`)
+  console.log(`${level}: ${deck.length} cards; ${storyKeys.size} sampled across ${stages.length} story stages`)
 }

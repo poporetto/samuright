@@ -9,12 +9,14 @@ import { emptyProfile, masteryLabel, updateMastery, wordKey, type LearningProfil
 import { JLPT_LEVELS, JLPT_VOCABULARY } from './data/jlptVocabulary'
 import { ACHIEVEMENTS, dateKey, emptyProgression, rankForXp, rewardRound, type PlayerProgression } from './game/progression'
 import { CRESTS, unlockedCrests, type CrestId } from './game/crests'
+import { setMusicEnabled, setMusicMood, setMusicPaused, unlockMusic, type MusicMood } from './game/music'
 
 type Screen = 'start' | 'level' | 'journey' | 'dojo' | 'dialogue' | 'game' | 'epilogue' | 'results' | 'review' | 'wordbook' | 'history' | 'achievements' | 'settings'
 type Progress = { unlocked: number; completed: string[]; completedParts: string[]; bestScores: Record<string, number>; companionMet: boolean }
 const defaultProgress: Progress = { unlocked: 1, completed: [], completedParts: [], bestScores: {}, companionMet: false }
+const musicMoodForScreen = (screen: Screen): MusicMood => screen === 'game' ? 'battle' : screen === 'epilogue' || screen === 'results' ? 'victory' : screen === 'start' || screen === 'level' ? 'menu' : 'journey'
 const initialHud: HudState = { score: 0, lives: STARTING_LIVES, combo: 0, secondsLeft: ROUND_SECONDS, current: { japanese: '食べる', reading: 'たべる', meaning: 'to eat' }, prompt: '食べる', promptLabel: 'Slash the meaning of', promptReading: 'たべる', mode: 'japanese-meaning', focus: STORY_FOCUS, maxFocus: STORY_FOCUS, resolve: STORY_RESOLVE, maxResolve: STORY_RESOLVE, battlePhase: 1, crestCharges: 2, availableCrests: [], usedCrests: [] }
-const mascotAnimation = `${import.meta.env.BASE_URL}assets/mascot/ronin-pixel-single-sword-v13-strip.png`
+const mascotAnimation = `${import.meta.env.BASE_URL}assets/mascot/ronin-pixel-single-sword-v18-strip.png`
 const MASCOT_FRAME_COUNT = 28
 const companionAnimation = `${import.meta.env.BASE_URL}assets/mascot/companion-core-smooth-v5-strip.png`
 const companionGoofyAnimation = `${import.meta.env.BASE_URL}assets/mascot/companion-goofy-downtime-v11-centered-strip.png`
@@ -34,7 +36,7 @@ const castArtwork: Record<string, string> = {
   'lady-shizuru': `${import.meta.env.BASE_URL}assets/characters/cast/lady-shizuru.webp`,
   'takamine-harunobu': `${import.meta.env.BASE_URL}assets/characters/cast/takamine-harunobu.webp`,
   'genzo-masatsugu': `${import.meta.env.BASE_URL}assets/characters/cast/genzo-masatsugu.webp`,
-  'akane-tomoe': `${import.meta.env.BASE_URL}assets/characters/cast/akane-tomoe.webp`,
+  'akane-tomoe': `${import.meta.env.BASE_URL}assets/characters/cast/akane-tomoe-indigo-b-anime.png`,
   masanori: `${import.meta.env.BASE_URL}assets/characters/cast/masanori.webp`,
   'takamine-nobumasa': `${import.meta.env.BASE_URL}assets/characters/cast/takamine-nobumasa.webp`,
 }
@@ -255,11 +257,12 @@ function Mascot({ state, dx = 0, dy = 0 }: { state: 'idle' | 'track' | 'slash'; 
 }
 
 function StartScreen({ sound, setSound, onStory, onDojo }: { sound: boolean; setSound: (value: boolean) => void; onStory: () => void; onDojo: () => void }) {
+  const beginWithAudio = (action: () => void) => { void unlockMusic(); action() }
   return <main className="screen start-screen">
     <div className="start-key-art" aria-hidden="true"><img src={startScreenKeyArt} alt="" draggable="false" /></div>
-    <button className="icon-button sound-button" onClick={() => setSound(!sound)} aria-label={sound ? 'Mute sound' : 'Enable sound'}>{sound ? '◖))' : '◖×'}</button>
+    <button className="icon-button sound-button" onClick={() => beginWithAudio(() => setSound(!sound))} aria-label={sound ? 'Mute sound' : 'Enable sound'}>{sound ? '◖))' : '◖×'}</button>
     <div className="brand">SAMURIGHT</div>
-    <section className="start-copy"><p className="eyebrow">A journey through words.</p><h1 lang="ja">旅</h1><p className="translation">the journey</p><div className="mode-actions"><button className="primary-button" onClick={onStory}>STORY MODE</button><button className="dojo-button" onClick={onDojo}><span>DOJO MODE</span><small>Quick training · High score</small></button></div><p className="swipe-hint"><span>↔</span> Learn by the blade</p></section>
+    <section className="start-copy"><p className="eyebrow">A journey through words.</p><h1 lang="ja">旅</h1><p className="translation">the journey</p><div className="mode-actions"><button className="primary-button" onClick={() => beginWithAudio(onStory)}>STORY MODE</button><button className="dojo-button" onClick={() => beginWithAudio(onDojo)}><span>DOJO MODE</span><small>Quick training · High score</small></button></div><p className="swipe-hint"><span>↔</span> Learn by the blade</p></section>
   </main>
 }
 
@@ -283,7 +286,7 @@ function DojoScreen({ level, onStart, onBack }: { level: JlptLevel; onStart: () 
   return <main className="screen dojo-screen"><SubHeader title="Dojo Mode" onBack={onBack} />
     <header className="dojo-heading"><p className="eyebrow">自由稽古 · FREE TRAINING</p><h1>Two-Minute Trial</h1><p>Sharpen speed, accuracy, and combos with your full {level} vocabulary deck.</p></header>
     <section className="dojo-trial"><div className="dojo-mon" lang="ja">道</div><span><small>SELECTED TRIAL</small><strong>Two-Minute Trial</strong><p>Three Focus · Increasing speed · High score</p></span></section>
-    <section className="dojo-rules"><div><b>02:00</b><small>TIME</small></div><div><b>3</b><small>FOCUS</small></div><div><b>{level}</b><small>DECK</small></div></section>
+    <section className="dojo-rules"><div><b>02:00</b><small>TIME</small></div><div><b>3</b><small>FOCUS</small></div><div><b>{JLPT_VOCABULARY[level].length.toLocaleString()}</b><small>{level} WORDS</small></div></section>
     <button className="primary-button" onClick={onStart}>BEGIN TRAINING</button><PixelPortrait className="dojo-mascot" />
   </main>
 }
@@ -497,6 +500,20 @@ export default function App() {
   const [learning, setLearning] = useState<LearningProfile>(loadLearning); const [runMode, setRunMode] = useState<RunMode>('chapter')
   const [player, setPlayer] = useState<PlayerProgression>(loadPlayerProgression); const [earnedXp, setEarnedXp] = useState(0); const [newAchievements, setNewAchievements] = useState<string[]>([])
   const activeStory: Chapter = selectedPart ? { ...chapter, title: selectedPart.title, description: selectedPart.description, intro: selectedPart.intro, epilogue: selectedPart.epilogue, opponent: selectedPart.opponent, complete: selectedPart.complete, words: selectedPart.words } : chapter
+  useEffect(() => { setMusicEnabled(sound) }, [sound])
+  useEffect(() => { setMusicMood(musicMoodForScreen(screen)) }, [screen])
+  useEffect(() => {
+    const unlock = () => { void unlockMusic() }
+    const visibility = () => setMusicPaused(document.hidden)
+    window.addEventListener('pointerdown', unlock, { capture: true, passive: true })
+    window.addEventListener('keydown', unlock, { capture: true })
+    document.addEventListener('visibilitychange', visibility)
+    return () => {
+      window.removeEventListener('pointerdown', unlock, { capture: true })
+      window.removeEventListener('keydown', unlock, { capture: true })
+      document.removeEventListener('visibilitychange', visibility)
+    }
+  }, [])
   useEffect(() => { saveLocal(`samuright-progress-${jlptLevel.toLowerCase()}`, progress) }, [jlptLevel, progress])
   useEffect(() => { saveLocal('samuright-learning-v1', learning) }, [learning])
   useEffect(() => { saveLocal('samuright-player-v1', player) }, [player])

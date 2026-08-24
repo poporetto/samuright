@@ -1,14 +1,7 @@
+import { getAudioContext, resumeAudioContext } from './audio'
+import { duckMusic } from './music'
+
 type Cue = 'slash' | 'correct' | 'incorrect' | 'missed'
-
-let context: AudioContext | null = null
-
-function audioContext() {
-  const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-  if (!AudioCtx) return null
-  context ??= new AudioCtx()
-  if (context.state === 'suspended') void context.resume()
-  return context
-}
 
 function tone(ctx: AudioContext, frequency: number, start: number, duration: number, volume: number, type: OscillatorType = 'sine', endFrequency?: number) {
   const oscillator = ctx.createOscillator()
@@ -40,8 +33,10 @@ function noise(ctx: AudioContext, start: number, duration: number, volume: numbe
 
 export function playCue(cue: Cue, enabled: boolean) {
   if (!enabled) return
-  const ctx = audioContext()
+  const ctx = getAudioContext()
   if (!ctx) return
+  if (ctx.state === 'suspended') void resumeAudioContext()
+  duckMusic(cue === 'slash' ? .72 : cue === 'correct' ? .52 : .6, cue === 'slash' ? .16 : .28)
   const now = ctx.currentTime
   if (cue === 'slash') {
     noise(ctx, now, 0.11, 0.09)
