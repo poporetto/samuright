@@ -36,7 +36,7 @@ const castArtwork: Record<string, string> = {
   'lady-shizuru': `${import.meta.env.BASE_URL}assets/characters/cast/lady-shizuru.webp`,
   'takamine-harunobu': `${import.meta.env.BASE_URL}assets/characters/cast/takamine-harunobu.webp`,
   'genzo-masatsugu': `${import.meta.env.BASE_URL}assets/characters/cast/genzo-masatsugu.webp`,
-  'akane-tomoe': `${import.meta.env.BASE_URL}assets/characters/cast/akane-tomoe-indigo-b-anime.png`,
+  'akane-tomoe': `${import.meta.env.BASE_URL}assets/characters/cast/akane-tomoe-indigo-b-cast-style-v2.png`,
   masanori: `${import.meta.env.BASE_URL}assets/characters/cast/masanori.webp`,
   'takamine-nobumasa': `${import.meta.env.BASE_URL}assets/characters/cast/takamine-nobumasa.webp`,
 }
