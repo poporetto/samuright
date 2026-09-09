@@ -1,6 +1,6 @@
 # JLPT vocabulary data
 
-The N4–N1 card decks in this directory are derived from
+The N5–N1 card decks in this directory are derived from
 [OpenJLPT](https://github.com/evanclan/OpenJLPT), revision
 `c42fd9fa3777bfc1775446f7c418d549dfd6e4cf`.
 
@@ -23,6 +23,8 @@ official test specifications.
 
 Generated card counts:
 
+- N5 source deck: 661 (merged with the 150 hand-authored story cards at runtime
+  for 670 unique expression-and-reading cards)
 - N4: 632
 - N3: 1,784
 - N2: 1,793

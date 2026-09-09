@@ -4,7 +4,7 @@ import { gameEvents } from './events'
 import { answerFor, makeAnswers, pointsFor, ROUND_SECONDS, shuffle, STARTING_LIVES, STORY_FOCUS, STORY_RESOLVE } from './rules'
 import type { QuestionMode, RunMode, VocabularyWord, WordOutcome } from './types'
 import { haptic, playCue } from './feedback'
-import { adaptiveDeck, chooseMode, emptyProfile, type LearningProfile } from './learning'
+import { adaptiveDeck, chooseMode, emptyProfile, masteryFor, type LearningProfile } from './learning'
 import { CRESTS, type CrestId } from './crests'
 
 type Target = {
@@ -326,10 +326,8 @@ export class GameScene extends Phaser.Scene {
       background.lineStyle(1.5, 0xc6a15b, 0.75)
       background.fillRoundedRect(-cardWidth / 2, -cardHeight / 2, cardWidth, cardHeight, 20)
       background.strokeRoundedRect(-cardWidth / 2, -cardHeight / 2, cardWidth, cardHeight, 20)
-      const fontSize = Phaser.Math.Clamp(w * 0.052, 20, 28)
-      const label = this.add.text(0, 0, answer, {
-        fontFamily: 'Inter, system-ui, sans-serif', fontSize: `${fontSize}px`, color: '#202322',
-      }).setOrigin(0.5)
+      const preferredFontSize = Phaser.Math.Clamp(w * 0.052, 20, 28)
+      const { label, fontSize } = this.createCardLabel(answer, cardWidth, cardHeight, preferredFontSize)
       const children: Phaser.GameObjects.GameObject[] = [background, label]
       const effect = this.createMasterEffect()
       if (effect) children.push(effect)
@@ -342,6 +340,25 @@ export class GameScene extends Phaser.Scene {
       this.targets.push(target)
       if (effect) this.updateMasterEffect(target)
     })
+  }
+
+  private createCardLabel(text: string, cardWidth: number, cardHeight: number, preferredFontSize: number) {
+    const usableWidth = cardWidth - 24
+    const usableHeight = cardHeight - 14
+    let fontSize = Math.floor(preferredFontSize)
+    const label = this.add.text(0, 0, text, {
+      fontFamily: 'Inter, system-ui, sans-serif',
+      fontSize: `${fontSize}px`,
+      color: '#202322',
+      align: 'center',
+      lineSpacing: -3,
+      wordWrap: { width: usableWidth, useAdvancedWrap: true },
+    }).setOrigin(0.5)
+    while (fontSize > 13 && (label.width > usableWidth || label.height > usableHeight)) {
+      fontSize -= 1
+      label.setFontSize(fontSize)
+    }
+    return { label, fontSize }
   }
 
   private onPointerDown(pointer: Phaser.Input.Pointer) {
@@ -432,7 +449,8 @@ export class GameScene extends Phaser.Scene {
       const paddedBounds = new Phaser.Geom.Rectangle(bounds.x - touchPadding, bounds.y - touchPadding, bounds.width + touchPadding * 2, bounds.height + touchPadding * 2)
       if (Phaser.Geom.Intersects.LineToRectangle(new Phaser.Geom.Line(a.x, a.y, b.x, b.y), paddedBounds)) {
         target.resolved = true
-        target.correct ? this.resolveCorrect(target, a, b) : this.resolveIncorrect(target, a, b)
+        if (target.correct) this.resolveCorrect(target, a, b)
+        else this.resolveIncorrect(target, a, b)
         break
       }
     }
@@ -447,7 +465,8 @@ export class GameScene extends Phaser.Scene {
       if (paddedBounds.contains(point.x, point.y)) {
         target.resolved = true
         const previous = this.trail[Math.max(0, this.trail.length - 2)] ?? { x: point.x - 40, y: point.y }
-        target.correct ? this.resolveCorrect(target, previous, point) : this.resolveIncorrect(target, previous, point)
+        if (target.correct) this.resolveCorrect(target, previous, point)
+        else this.resolveIncorrect(target, previous, point)
         return
       }
     }
@@ -541,13 +560,12 @@ export class GameScene extends Phaser.Scene {
     const size = Math.ceil(Math.hypot(width, height) * 2)
 
     for (const side of [-1, 1]) {
-      const cx = width / 2; const cy = height / 2
       const background = this.add.graphics()
       background.fillStyle(0xffffff, .97)
       background.lineStyle(1.5, 0xc6a15b, .78)
       background.fillRoundedRect(-width / 2, -height / 2, width, height, 20)
       background.strokeRoundedRect(-width / 2, -height / 2, width, height, 20)
-      const label = this.add.text(0, 0, target.meaning, { fontFamily: 'Inter, system-ui, sans-serif', fontSize: `${fontSize}px`, color: '#202322' }).setOrigin(.5)
+      const { label } = this.createCardLabel(target.meaning, width, height, fontSize)
       const card = this.add.container(x, y, [background, label]).setRotation(rotation).setDepth(24)
       const maskShape = this.make.graphics({ x, y }).setRotation(rotation).setVisible(false)
       maskShape.fillStyle(0xffffff)
@@ -634,7 +652,8 @@ export class GameScene extends Phaser.Scene {
       background.lineBetween(side < 0 ? 2 : -2, height * .08, side < 0 ? -2 : 2, height * .42)
       const index = side < 0 ? 0 : 1
       const label = this.add.text(side * width * .25, 0, labels[index], {
-        fontFamily: 'Inter, system-ui, sans-serif', fontSize: `${Math.max(16, fontSize * .86)}px`, color: '#202322',
+        fontFamily: 'Inter, system-ui, sans-serif', fontSize: `${Math.max(13, fontSize * .78)}px`, color: '#202322',
+        align: 'center', lineSpacing: -3, wordWrap: { width: width * .43, useAdvancedWrap: true },
       }).setOrigin(.5)
       fragments.push(this.add.container(x, y, [background, label]).setRotation(rotation).setDepth(24))
     }
@@ -940,8 +959,16 @@ export class GameScene extends Phaser.Scene {
 
   private makeDeck() {
     const adaptive = adaptiveDeck(this.wordPool, this.learningProfile)
-    const weak = adaptive.filter((word) => (this.learningProfile.mastery[word.japanese]?.level ?? 0) < 2)
-    return shuffle([...adaptive, ...weak.slice(0, Math.min(4, weak.length))])
+    const unseen = adaptive.filter((word) => (masteryFor(this.learningProfile, word)?.seen ?? 0) === 0)
+    const learning = adaptive.filter((word) => {
+      const mastery = masteryFor(this.learningProfile, word)
+      return (mastery?.seen ?? 0) > 0 && (mastery?.level ?? 0) < 2
+    })
+    const familiar = adaptive.filter((word) => (masteryFor(this.learningProfile, word)?.level ?? 0) >= 2)
+    const extraReview = learning.slice(0, Math.min(4, learning.length))
+    // Shuffle inside priority bands, never across them. Every unstudied word is
+    // therefore surfaced before familiar cards can repeat across Dojo sessions.
+    return [...shuffle(unseen), ...shuffle(learning), ...shuffle(familiar), ...shuffle(extraReview)]
   }
 
   private recordOutcome(correct: boolean) {

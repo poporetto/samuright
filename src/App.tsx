@@ -5,7 +5,7 @@ import { createGame } from './game/createGame'
 import { gameEvents } from './game/events'
 import { ROUND_SECONDS, STARTING_LIVES, STORY_FOCUS, STORY_RESOLVE } from './game/rules'
 import type { Feedback, HudState, JlptLevel, RoundSummary, RunMode, VocabularyWord } from './game/types'
-import { emptyProfile, masteryLabel, updateMastery, wordKey, type LearningProfile, type SessionRecord } from './game/learning'
+import { emptyProfile, masteryFor, masteryLabel, updateMastery, wordKey, type LearningProfile, type SessionRecord } from './game/learning'
 import { JLPT_LEVELS, JLPT_VOCABULARY } from './data/jlptVocabulary'
 import { ACHIEVEMENTS, dateKey, emptyProgression, rankForXp, rewardRound, type PlayerProgression } from './game/progression'
 import { CRESTS, unlockedCrests, type CrestId } from './game/crests'
@@ -128,11 +128,11 @@ const loadPlayerProgression = (): PlayerProgression => {
 }
 const dailyDeck = (words: VocabularyWord[], level: JlptLevel) => {
   const seed = `${dateKey()}-${level}`
-  const score = (word: VocabularyWord) => [...`${seed}-${word.japanese}`].reduce((total, char) => ((total * 31) + char.charCodeAt(0)) >>> 0, 7)
+  const score = (word: VocabularyWord) => [...`${seed}-${wordKey(word)}`].reduce((total, char) => ((total * 31) + char.charCodeAt(0)) >>> 0, 7)
   return [...words].sort((a, b) => score(a) - score(b)).slice(0, 12)
 }
 const formatTime = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
-const uniqueWords = (words: VocabularyWord[]) => Array.from(new Map(words.map((word) => [word.japanese, word])).values())
+const uniqueWords = (words: VocabularyWord[]) => Array.from(new Map(words.map((word) => [wordKey(word), word])).values())
 
 function PixelPortrait({ pose = 0, className = '' }: { pose?: number; className?: string }) {
   const frame = Math.min(3, Math.max(0, pose))
@@ -282,9 +282,10 @@ function LevelScreen({ selected, onSelect, onBack }: { selected: JlptLevel; onSe
   </main>
 }
 
-function DojoScreen({ level, onStart, onBack }: { level: JlptLevel; onStart: () => void; onBack: () => void }) {
+function DojoScreen({ level, onLevelChange, onStart, onBack }: { level: JlptLevel; onLevelChange: (level: JlptLevel) => void; onStart: () => void; onBack: () => void }) {
   return <main className="screen dojo-screen"><SubHeader title="Dojo Mode" onBack={onBack} />
     <header className="dojo-heading"><p className="eyebrow">自由稽古 · FREE TRAINING</p><h1>Two-Minute Trial</h1><p>Sharpen speed, accuracy, and combos with your full {level} vocabulary deck.</p></header>
+    <nav className="dojo-levels" aria-label="Select Japanese level">{JLPT_LEVELS.map((option) => <button type="button" className={option === level ? 'is-selected' : ''} aria-pressed={option === level} onClick={() => onLevelChange(option)} key={option}>{option}</button>)}</nav>
     <section className="dojo-trial"><div className="dojo-mon" lang="ja">道</div><span><small>SELECTED TRIAL</small><strong>Two-Minute Trial</strong><p>Three Focus · Increasing speed · High score</p></span></section>
     <section className="dojo-rules"><div><b>02:00</b><small>TIME</small></div><div><b>3</b><small>FOCUS</small></div><div><b>{JLPT_VOCABULARY[level].length.toLocaleString()}</b><small>{level} WORDS</small></div></section>
     <button className="primary-button" onClick={onStart}>BEGIN TRAINING</button><PixelPortrait className="dojo-mascot" />
@@ -292,8 +293,8 @@ function DojoScreen({ level, onStart, onBack }: { level: JlptLevel; onStart: () 
 }
 
 function JourneyScreen({ progress, profile, player, level, chapters, words, onChapter, onPart, onFocus, onDaily, onOpen }: { progress: Progress; profile: LearningProfile; player: PlayerProgression; level: JlptLevel; chapters: Chapter[]; words: VocabularyWord[]; onChapter: (chapter: Chapter) => void; onPart: (chapter: Chapter, part: ChapterPart) => void; onFocus: () => void; onDaily: () => void; onOpen: (screen: Screen) => void }) {
-  const weakCount = words.filter((word) => (profile.mastery[wordKey(word)]?.level ?? 0) < 2 && (profile.mastery[wordKey(word)]?.seen ?? 0) > 0).length
-  const mastered = words.filter((word) => (profile.mastery[wordKey(word)]?.level ?? 0) >= 4).length
+  const weakCount = words.filter((word) => (masteryFor(profile, word)?.level ?? 0) < 2 && (masteryFor(profile, word)?.seen ?? 0) > 0).length
+  const mastered = words.filter((word) => (masteryFor(profile, word)?.level ?? 0) >= 4).length
   const rank = rankForXp(player.xp); const dailyDone = player.dailyCompletedDate === dateKey()
   const campaignComplete = chapters.length > 0 && progress.completed.includes(chapters[chapters.length - 1].id)
   const firstOpenChapter = chapters.find((chapter) => chapter.number <= progress.unlocked && chapter.parts?.some((part) => !progress.completedParts.includes(part.id)))
@@ -424,7 +425,7 @@ function GameScreen({ sound, chapter, words, profile, runMode, companionMet, ava
     })
     if (host.current) game.current = createGame(host.current, sound, words, profile, runMode, runMode === 'chapter' ? chapter.opponent.id : undefined, masterEncounter, availableCrests)
     return () => { offHud(); offFeedback(); offComplete(); offBattle(); offMascot(); if (companionTimer.current !== null) window.clearTimeout(companionTimer.current); if (mascotTimer.current !== null) window.clearTimeout(mascotTimer.current); if (opponentTimer.current !== null) window.clearTimeout(opponentTimer.current); if (battleTimer.current !== null) window.clearTimeout(battleTimer.current); game.current?.destroy(true); game.current = null }
-  }, [availableCrests, chapter.opponent.counter, chapter.opponent.opening, chapter.opponent.pressured, masterEncounter, onComplete, profile, runMode, showCompanion, sound, words])
+  }, [availableCrests, chapter.opponent.counter, chapter.opponent.hidden, chapter.opponent.id, chapter.opponent.opening, chapter.opponent.pressured, masterEncounter, onComplete, profile, runMode, showCompanion, sound, words])
   return <main className={`screen game-screen game-screen--${runMode}`}><div ref={host} className="game-canvas" />
     <header className="hud"><span>✦ <b>{hud.score.toLocaleString()}</b></span><span className="combo">×{hud.combo}</span><span className="hud-vitals"><small><b>FOCUS</b><i><em style={{ width: `${hud.focus / hud.maxFocus * 100}%` }} /></i></small>{runMode === 'chapter' && <small><b>{chapter.opponent.hidden ? 'PRACTICE' : `${masterEncounter ? `P${hud.battlePhase}` : chapter.number === 1 ? 'PRACTICE' : 'ENCOUNTER'} · ${chapter.opponent.name.toUpperCase()}`}</b><i><em className="resolve-fill" style={{ width: `${hud.resolve / hud.maxResolve * 100}%` }} /></i></small>}</span><span>◷ <b>{formatTime(hud.secondsLeft)}</b></span></header>
     <div className="chapter-chip">{runMode === 'focus' ? 'Focus Training' : runMode === 'daily' ? 'Daily Challenge' : runMode === 'dojo' ? 'Dojo Mode' : chapter.title}</div>
@@ -440,9 +441,9 @@ function SubHeader({ title, onBack }: { title: string; onBack: () => void }) { r
 
 function WordbookScreen({ profile, words, level, onBack }: { profile: LearningProfile; words: VocabularyWord[]; level: JlptLevel; onBack: () => void }) {
   const [selected, setSelected] = useState<VocabularyWord | null>(null)
-  return <main className="screen library-screen"><SubHeader title={`${level} Word Book`} onBack={onBack} /><p className="library-summary">Mastered {words.filter((w) => (profile.mastery[wordKey(w)]?.level ?? 0) >= 4).length} of {words.length}</p>
-    <section className="word-grid">{words.map((word) => { const mastery = profile.mastery[wordKey(word)] ?? { level: 0, seen: 0, correct: 0, streak: 0, lastSeen: 0 }; return <button onClick={() => setSelected(word)} key={word.japanese}><b lang="ja">{word.japanese}</b><small>{word.reading}</small><span className={`mastery mastery--${mastery.level}`}>{masteryLabel(mastery.level)}</span></button> })}</section>
-    {selected && <div className="word-modal" onClick={() => setSelected(null)}><section onClick={(event) => event.stopPropagation()}><button onClick={() => setSelected(null)}>×</button><h1 lang="ja">{selected.japanese}</h1><p>{selected.reading}</p><strong>{selected.meaning}</strong>{(() => { const m = profile.mastery[wordKey(selected)] ?? { level: 0, seen: 0, correct: 0, streak: 0 }; return <div className="word-stats"><span>{masteryLabel(m.level)}</span><span>{m.seen ? Math.round(m.correct / m.seen * 100) : 0}% accuracy</span><span>{m.seen} seen</span></div> })()}</section></div>}
+  return <main className="screen library-screen"><SubHeader title={`${level} Word Book`} onBack={onBack} /><p className="library-summary">Mastered {words.filter((w) => (masteryFor(profile, w)?.level ?? 0) >= 4).length} of {words.length}</p>
+    <section className="word-grid">{words.map((word) => { const mastery = masteryFor(profile, word) ?? { level: 0, seen: 0, correct: 0, streak: 0, lastSeen: 0 }; return <button onClick={() => setSelected(word)} key={wordKey(word)}><b lang="ja">{word.japanese}</b><small>{word.reading}</small><span className={`mastery mastery--${mastery.level}`}>{masteryLabel(mastery.level)}</span></button> })}</section>
+    {selected && <div className="word-modal" onClick={() => setSelected(null)}><section onClick={(event) => event.stopPropagation()}><button onClick={() => setSelected(null)}>×</button><h1 lang="ja">{selected.japanese}</h1><p>{selected.reading}</p><strong>{selected.meaning}</strong>{(() => { const m = masteryFor(profile, selected) ?? { level: 0, seen: 0, correct: 0, streak: 0 }; return <div className="word-stats"><span>{masteryLabel(m.level)}</span><span>{m.seen ? Math.round(m.correct / m.seen * 100) : 0}% accuracy</span><span>{m.seen} seen</span></div> })()}</section></div>}
   </main>
 }
 
@@ -471,7 +472,7 @@ function ResultsScreen({ chapter, result, passed, earnedXp, newAchievements, pla
   const rank = rankForXp(player.xp)
   return <main className="screen results-screen"><div className="brand brand--small">SAMURIGHT</div><p className="eyebrow">{campaignComplete ? 'JOURNEY COMPLETE' : result.mode === 'daily' ? 'DAILY CHALLENGE COMPLETE' : result.mode === 'dojo' ? 'DOJO TRAINING COMPLETE' : result.mode === 'focus' ? 'FOCUS TRAINING' : passed ? `CHAPTER ${chapter.number} CLEARED` : `CHAPTER ${chapter.number} · KEEP TRAINING`}</p><h1 className="final-score">{result.score.toLocaleString()}</h1><p className="score-label">FINAL SCORE</p>
     <div className="stats"><div><small>Accuracy</small><strong>{accuracy}%</strong></div><div><small>Best Combo</small><strong>{result.bestCombo}</strong></div><div><small>Correct</small><strong>{result.correct}/{result.attempted}</strong></div></div>
-    <section className="review"><h2>Review these words</h2>{review.length ? review.map((word) => <div className="review-row" key={word.japanese}><span>!</span><b lang="ja">{word.japanese}</b><small>{word.meaning}</small></div>) : <p className="perfect">Perfect round. Your path is sharp.</p>}</section>
+    <section className="review"><h2>Review these words</h2>{review.length ? review.map((word) => <div className="review-row" key={wordKey(word)}><span>!</span><b lang="ja">{word.japanese}</b><small>{word.meaning}</small></div>) : <p className="perfect">Perfect round. Your path is sharp.</p>}</section>
     <section className="reward-card"><span><b>+{earnedXp} XP</b><small>RANK {rank.level} · {rank.title}</small></span><i><em style={{ width: `${rank.percent}%` }} /></i><strong>🔥 {player.streak} day streak</strong></section>
     {result.mode === 'chapter' && passed && storyCrest && <section className="achievement-toast story-crest"><b lang="ja">{storyCrest.kanji}</b><span><small>MASTER CREST EARNED</small><strong>{storyCrest.title}</strong></span></section>}
     {campaignComplete && <section className="campaign-finale"><b lang="ja">剣聖</b><span><small>THE GOLDEN DOJO RECOGNISES REN</small><strong>Sword Saint</strong><p>He reached the end of this journey without losing the joy that began it.</p></span></section>}
@@ -522,10 +523,12 @@ export default function App() {
     window.addEventListener('pagehide', flushProgress)
     return () => window.removeEventListener('pagehide', flushProgress)
   }, [jlptLevel, progress])
-  const chooseLevel = (level: JlptLevel) => {
+  const applyLevel = (level: JlptLevel, destination: 'journey' | 'dojo') => {
     saveLocal('samuright-jlpt-level', level); setJlptLevel(level)
-    const nextChapters = getChapters(level); setChapter(nextChapters[0]); setSelectedPart(null); setProgress(loadProgress(level)); setResult(null); setReviewWords([]); setScreen('journey')
+    const nextChapters = getChapters(level); setChapter(nextChapters[0]); setSelectedPart(null); setProgress(loadProgress(level)); setResult(null); setReviewWords([]); setScreen(destination)
   }
+  const chooseLevel = (level: JlptLevel) => applyLevel(level, 'journey')
+  const chooseDojoLevel = (level: JlptLevel) => applyLevel(level, 'dojo')
   const chooseChapter = (selected: Chapter) => {
     if (selected.number >= 2) setProgress((current) => ({ ...current, companionMet: true }))
     setRunMode('chapter'); setChapter(selected); setSelectedPart(null); setResult(null)
@@ -538,7 +541,7 @@ export default function App() {
   }
   const startRound = () => setScreen('game')
   const startFocus = () => {
-    const weak = vocabulary.filter((word) => { const mastery = learning.mastery[wordKey(word)]; return mastery?.seen && mastery.level < 2 })
+    const weak = vocabulary.filter((word) => { const mastery = masteryFor(learning, word); return mastery?.seen && mastery.level < 2 })
     if (!weak.length) return
     setRunMode('focus'); setSelectedPart(null); setReviewWords(weak); setResult(null); setScreen('game')
   }
@@ -564,7 +567,7 @@ export default function App() {
   const resetAll = () => { setProgress(defaultProgress); setLearning(emptyProfile()); setPlayer(emptyProgression()); setResult(null); setReviewWords([]); setSelectedPart(null); removeLocal('samuright-progress'); JLPT_LEVELS.forEach((level) => removeLocal(`samuright-progress-${level.toLowerCase()}`)); removeLocal('samuright-learning-v1'); removeLocal('samuright-player-v1'); removeLocal('samuright-jlpt-level'); setJlptLevel('N5'); setChapter(getChapters('N5')[0]); setScreen('start') }
   if (screen === 'start') return <StartScreen sound={sound} setSound={setSound} onStory={() => setScreen('level')} onDojo={() => setScreen('dojo')} />
   if (screen === 'level') return <LevelScreen selected={jlptLevel} onSelect={chooseLevel} onBack={() => setScreen('start')} />
-  if (screen === 'dojo') return <DojoScreen level={jlptLevel} onStart={startDojo} onBack={() => setScreen('start')} />
+  if (screen === 'dojo') return <DojoScreen level={jlptLevel} onLevelChange={chooseDojoLevel} onStart={startDojo} onBack={() => setScreen('start')} />
   if (screen === 'journey') return <JourneyScreen progress={progress} profile={learning} player={player} level={jlptLevel} chapters={chapters} words={vocabulary} onChapter={chooseChapter} onPart={choosePart} onFocus={startFocus} onDaily={startDaily} onOpen={setScreen} />
   if (screen === 'dialogue') return <DialogueScreen chapter={activeStory} lines={activeStory.intro} onContinue={startRound} />
   if (screen === 'epilogue') return <DialogueScreen chapter={activeStory} lines={activeStory.epilogue} phase="EPILOGUE" onContinue={() => setScreen('results')} />

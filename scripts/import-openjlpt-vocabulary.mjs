@@ -3,7 +3,7 @@ import path from 'node:path'
 import process from 'node:process'
 
 const SOURCE_REVISION = 'c42fd9fa3777bfc1775446f7c418d549dfd6e4cf'
-const levels = ['n4', 'n3', 'n2', 'n1']
+const levels = ['n5', 'n4', 'n3', 'n2', 'n1']
 const sourceDirectory = process.argv[2]
 const outputDirectory = path.resolve('src/data/jlpt')
 const sourceCorrections = new Map([
