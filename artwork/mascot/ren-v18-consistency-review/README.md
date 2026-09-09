@@ -1,0 +1,3 @@
+V18 consistency review
+
+Uses original v18 artwork. Uniform scale per sequence, nearest-neighbor resampling, torso-centered alignment and shared foot baseline. Frames padded to 352px. Slash up-right is an exact horizontal mirror of normalized slash up; slash down-right is an exact horizontal mirror of normalized slash down, with identical timing. No generated character replacement, no pose warping, no new VFX. Padding cannot recover artwork already clipped in the original source. The app uses the generated 28-frame public/assets/mascot/ren-v18-consistent-strip.png; CSS compensates for padding to preserve displayed size.

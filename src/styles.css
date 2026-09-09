@@ -205,6 +205,9 @@ button:disabled { cursor: not-allowed; }
 .chapter-part-node > b { color: #a77925; font-size: 18px; }
 .pixel-portrait { width: 190px; height: 190px; overflow: hidden; pointer-events: none; }
 .pixel-portrait div { width: 100%; height: 100%; background-repeat: no-repeat; background-size: 2800% 100%; image-rendering: auto; }
+/* The 352px frames include 48px horizontal / 64px top padding around v18.
+   Preserve Ren's displayed body size and baseline beside Hana. */
+.mascot__sprite, .pixel-portrait > div, .hero-mascot > div, .result-mascot > div { position: relative; width: 137.5%; height: 137.5%; left: -18.75%; top: -25%; }
 .journey-mascot { position: absolute; z-index: 2; right: -25px; bottom: -14px; opacity: .16; }
 .learning-nav { position: relative; z-index: 5; display: grid; grid-template-columns: 1.3fr 1fr 45px; gap: 8px; margin-top: 14px; }
 .learning-nav button { min-height: 42px; color: #666b68; border: 1px solid #e4ddd2; border-radius: 14px; background: rgba(255,255,255,.86); font-size: 9px; font-weight: 800; letter-spacing: .09em; }

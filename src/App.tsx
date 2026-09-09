@@ -16,7 +16,7 @@ type Progress = { unlocked: number; completed: string[]; completedParts: string[
 const defaultProgress: Progress = { unlocked: 1, completed: [], completedParts: [], bestScores: {}, companionMet: false }
 const musicMoodForScreen = (screen: Screen): MusicMood => screen === 'game' ? 'battle' : screen === 'epilogue' || screen === 'results' ? 'victory' : screen === 'start' || screen === 'level' ? 'menu' : 'journey'
 const initialHud: HudState = { score: 0, lives: STARTING_LIVES, combo: 0, secondsLeft: ROUND_SECONDS, current: { japanese: '食べる', reading: 'たべる', meaning: 'to eat' }, prompt: '食べる', promptLabel: 'Slash the meaning of', promptReading: 'たべる', mode: 'japanese-meaning', focus: STORY_FOCUS, maxFocus: STORY_FOCUS, resolve: STORY_RESOLVE, maxResolve: STORY_RESOLVE, battlePhase: 1, crestCharges: 2, availableCrests: [], usedCrests: [] }
-const mascotAnimation = `${import.meta.env.BASE_URL}assets/mascot/ronin-pixel-single-sword-v18-strip.png`
+const mascotAnimation = `${import.meta.env.BASE_URL}assets/mascot/ren-v18-consistent-strip.png`
 const MASCOT_FRAME_COUNT = 28
 const companionAnimation = `${import.meta.env.BASE_URL}assets/mascot/companion-core-smooth-v5-strip.png`
 const companionGoofyAnimation = `${import.meta.env.BASE_URL}assets/mascot/companion-goofy-downtime-v11-centered-strip.png`
