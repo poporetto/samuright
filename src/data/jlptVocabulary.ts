@@ -1,5 +1,5 @@
 import type { JlptLevel, VocabularyWord } from '../game/types'
-import { VOCABULARY as N5_STORY_VOCABULARY } from './vocabulary'
+import { N5_SUPPLEMENT, VOCABULARY as N5_STORY_VOCABULARY } from './vocabulary'
 import N5_DATA from './jlpt/n5.json'
 import N4_DATA from './jlpt/n4.json'
 import N3_DATA from './jlpt/n3.json'
@@ -8,22 +8,39 @@ import N1_DATA from './jlpt/n1.json'
 
 export const JLPT_LEVELS: JlptLevel[] = ['N5', 'N4', 'N3', 'N2', 'N1']
 
-const mergeVocabulary = (...decks: VocabularyWord[][]) => {
-  const cards = new Map<string, VocabularyWord>()
-  decks.flat().forEach((word) => {
-    const key = `${word.japanese}|${word.reading}`
-    if (!cards.has(key)) cards.set(key, word)
+export const identityKey = (word: VocabularyWord) => `${word.japanese}|${word.reading}`
+const senseKey = (word: VocabularyWord) => `${word.reading}|${word.meaning.trim().toLowerCase()}`
+
+// A word is kept only by the first deck that lists it, so N4–N1 contain only
+// vocabulary that is new at that level.
+const keptIdentities = new Set<string>()
+
+const withoutEarlierLevels = (deck: VocabularyWord[]) => deck.filter((word) => {
+  const identity = identityKey(word)
+  if (keptIdentities.has(identity)) return false
+  keptIdentities.add(identity)
+  return true
+})
+
+// The hand-authored story deck comes first so existing chapter indices and
+// concise game-friendly meanings remain stable, then the N5 supplement, then the
+// community study deck. A community card that only respells a story card (same
+// reading and meaning, e.g. 子供 for 子ども) is treated as the same word; its
+// identity stays registered so no higher level lists it either.
+const mergeN5 = (...decks: VocabularyWord[][]) => {
+  const keptSenses = new Set<string>()
+  return withoutEarlierLevels(decks.flat()).filter((word) => {
+    const sense = senseKey(word)
+    if (keptSenses.has(sense)) return false
+    keptSenses.add(sense)
+    return true
   })
-  return Array.from(cards.values())
 }
 
 export const JLPT_VOCABULARY: Record<JlptLevel, VocabularyWord[]> = {
-  // Keep the hand-authored story vocabulary first so existing chapter indices
-  // and concise game-friendly meanings remain stable, then add the broader
-  // community N5 study deck for Dojo, Daily Challenge, and the Word Book.
-  N5: mergeVocabulary(N5_STORY_VOCABULARY, N5_DATA),
-  N4: N4_DATA,
-  N3: N3_DATA,
-  N2: N2_DATA,
-  N1: N1_DATA,
+  N5: mergeN5(N5_STORY_VOCABULARY, N5_SUPPLEMENT, N5_DATA),
+  N4: withoutEarlierLevels(N4_DATA),
+  N3: withoutEarlierLevels(N3_DATA),
+  N2: withoutEarlierLevels(N2_DATA),
+  N1: withoutEarlierLevels(N1_DATA),
 }

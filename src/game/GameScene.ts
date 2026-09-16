@@ -1,7 +1,7 @@
 import Phaser from 'phaser'
 import { VOCABULARY } from '../data/vocabulary'
 import { gameEvents } from './events'
-import { answerFor, makeAnswers, pointsFor, ROUND_SECONDS, shuffle, STARTING_LIVES, STORY_FOCUS, STORY_RESOLVE } from './rules'
+import { answerFor, makeAnswers, pointsFor, promptFor, ROUND_SECONDS, shuffle, STARTING_LIVES, STORY_FOCUS, STORY_RESOLVE } from './rules'
 import type { QuestionMode, RunMode, VocabularyWord, WordOutcome } from './types'
 import { haptic, playCue } from './feedback'
 import { adaptiveDeck, chooseMode, emptyProfile, masteryFor, type LearningProfile } from './learning'
@@ -944,7 +944,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private emitHud() {
-    const prompt = this.questionMode === 'meaning-japanese' ? this.current.meaning : this.questionMode === 'reading-meaning' ? this.current.reading : this.current.japanese
+    const prompt = promptFor(this.current, this.questionMode)
     const promptLabel = this.questionMode === 'meaning-japanese' ? 'Slash the Japanese for' : this.questionMode === 'reading-meaning' ? 'Slash the meaning of this reading' : 'Slash the meaning of'
     gameEvents.emit('hud', { score: this.score, lives: this.lives, combo: this.combo, secondsLeft: this.secondsLeft, current: this.current, prompt, promptLabel, promptReading: this.questionMode === 'japanese-meaning' ? this.current.reading : undefined, mode: this.questionMode, focus: this.lives, maxFocus: this.maxFocus, resolve: this.resolve, maxResolve: this.maxResolve, battlePhase: this.battlePhase, crestCharges: this.crestCharges, availableCrests: this.availableCrests, usedCrests: this.usedCrests })
   }

@@ -152,3 +152,12 @@ export const VOCABULARY: VocabularyWord[] = [
   { japanese: '親切', reading: 'しんせつ', meaning: 'kind' },
   { japanese: '大丈夫', reading: 'だいじょうぶ', meaning: 'all right' },
 ]
+
+// Everyday N5 words that the community level list files under a higher level
+// (or under a different sense) and that the story deck does not cover. They are
+// merged into the N5 deck after the story cards, so chapter indices stay stable.
+export const N5_SUPPLEMENT: VocabularyWord[] = [
+  { japanese: '日本', reading: 'にほん', meaning: 'Japan' },
+  { japanese: '日本語', reading: 'にほんご', meaning: 'Japanese language' },
+  { japanese: '円', reading: 'えん', meaning: 'yen' },
+]

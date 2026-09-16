@@ -40,7 +40,10 @@ export type BattleOpponent = {
   counter: string
 }
 
-type PartTemplate = Omit<ChapterPart, 'words'> & { indices: number[] }
+// `indices` point into the hand-authored N5 story deck (the first 150 cards of
+// the N5 vocabulary). Stages without indices, and every stage on the other
+// levels, are dealt cards spread evenly across the rest of the level's deck.
+type PartTemplate = Omit<ChapterPart, 'words'> & { indices?: number[] }
 type ChapterTemplate = Omit<Chapter, 'words' | 'parts'> & { indices: number[]; parts?: PartTemplate[] }
 
 const chapterTemplate: ChapterTemplate[] = [
@@ -160,7 +163,6 @@ const chapterTemplate: ChapterTemplate[] = [
         ],
         opponent: { id: 'saburo', name: 'River Crossing', title: 'Find Safe Footing', hidden: true, opening: '', pressured: '', counter: '' },
         complete: 'Ren guided Hana safely across the river, though Hana insisted the river had simply surrendered.',
-        indices: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
       },
       {
         id: 'ordinary-traveller', number: 2, title: 'A Very Ordinary Traveller', description: 'Ren learns that Hana is friendly, mysterious, and terrible at pretending to be ordinary.',
@@ -184,7 +186,6 @@ const chapterTemplate: ChapterTemplate[] = [
         ],
         opponent: { id: 'saburo', name: 'Saburō', title: 'The River Wolf', opening: 'The River Wolf always tests his prey first!', pressured: 'That was merely a very tactical stumble!', counter: 'Ha! These fangs are not decorative!' },
         complete: 'Ren and Hana repelled Saburō’s first attempt, but the self-proclaimed River Wolf promised a proper challenge.',
-        indices: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19],
       },
       {
         id: 'river-wolf', number: 3, title: 'The River Wolf', description: 'Ren protects his new friend—and their lunch—from Saburō’s grand rematch.',
@@ -211,7 +212,6 @@ const chapterTemplate: ChapterTemplate[] = [
         ],
         opponent: { id: 'saburo', name: 'Saburō', title: 'The River Wolf', opening: 'Behold! The River Wolf’s true and final form!', pressured: 'A tactical retreat is still a wolf technique!', counter: 'Ha! The River Wolf has teeth after all!' },
         complete: 'Saburō fled with his pride bruised and his lunch forgotten. Hana claimed it as a victory feast, then joined Ren’s journey without waiting for a vote.',
-        indices: [20, 21, 22, 23, 24, 25, 26, 27, 28, 29],
       },
     ],
     intro: [
@@ -647,7 +647,6 @@ const chapterTemplate: ChapterTemplate[] = [
         ],
         opponent: { id: 'akane-tomoe', name: 'Crimson Pass', title: 'The Storm Trail', hidden: true, opening: '', pressured: '', counter: '' },
         complete: 'Ren and Hana survived the storm trail and found the Crimson Traveller waiting above them.',
-        indices: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
       },
       {
         id: 'crimson-traveller', number: 2, title: 'The Crimson Traveller', description: 'Akane tests whether Ren’s confidence survives real danger.',
@@ -668,7 +667,6 @@ const chapterTemplate: ChapterTemplate[] = [
         ],
         opponent: { id: 'akane-tomoe', name: 'Akane Tomoe', title: 'The Crimson Traveller', opening: 'Fear is honest. Let me hear your answer.', pressured: 'Good. You move before doubt can root your feet.', counter: 'Feel the fear. Do not let it choose for you.' },
         complete: 'Akane accepted Ren’s challenge and led the pair toward a final choice at the summit.',
-        indices: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19],
       },
       {
         id: 'courage-crest', number: 3, title: 'The Water Crest', description: 'Ren must move through fear without abandoning the friend beside him.',
@@ -696,7 +694,6 @@ const chapterTemplate: ChapterTemplate[] = [
         ],
         opponent: { id: 'akane-tomoe', name: 'Master Akane Tomoe', title: 'Master of Courage', masterEncounter: true, opening: 'Protect your choice. I will not make it easy.', pressured: 'Yes! Advance while fear still has a voice.', counter: 'Stand again. Courage begins after the stumble.' },
         complete: 'Ren earned the Water Crest and learned Seisui no Toki by choosing Hana over the quickest path to his dream.',
-        indices: [20, 21, 22, 23, 24, 25, 26, 27, 28, 29],
       },
     ],
     intro: [{ speaker: 'NARRATOR', text: 'Ren and Hana climbed into the Crimson Pass, where the Fourth Master waited behind a storm.' }],
@@ -728,7 +725,6 @@ const chapterTemplate: ChapterTemplate[] = [
         ],
         opponent: { id: 'takamine-harunobu', name: 'Haru', title: 'Castle Retainer', opening: 'A wise blade is not always drawn.', pressured: 'Good. You are reading the room before changing it.', counter: 'Do not let impatience answer for you.' },
         complete: 'Ren entered White Heron Castle and realized that Hana’s past was waiting behind every door.',
-        indices: [30, 31, 32, 33, 34, 35, 36, 37, 38, 39],
       },
       {
         id: 'princess-hanae', number: 2, title: 'Princess Hanae', description: 'Hana finally tells Ren who she is—and why she ran.',
@@ -750,7 +746,6 @@ const chapterTemplate: ChapterTemplate[] = [
         ],
         opponent: { id: 'takamine-harunobu', name: 'Takamine Harunobu', title: 'Heir of White Heron', opening: 'Truth changes the field. Keep your balance.', pressured: 'You can hold anger without letting it command you.', counter: 'A wounded heart still needs a steady hand.' },
         complete: 'Hana revealed that she was Princess Hanae and carried proof of Nobumasa’s manufactured unrest.',
-        indices: [40, 41, 42, 43, 44, 45, 46, 47, 48, 49],
       },
       {
         id: 'empty-blade', number: 3, title: 'The Empty Blade', description: 'The Fifth Master tests whether Ren knows when victory requires restraint.',
@@ -771,7 +766,6 @@ const chapterTemplate: ChapterTemplate[] = [
         ],
         opponent: { id: 'takamine-harunobu', name: 'Master Harunobu', title: 'Master of Wisdom', masterEncounter: true, opening: 'Not every opening deserves your blade.', pressured: 'Good. You see beyond the easy victory.', counter: 'Impatience is another kind of blindness.' },
         complete: 'Ren earned the Void Crest and learned Kūgan by refusing the reckless strike.',
-        indices: [50, 51, 52, 53, 54, 55, 56, 57, 58, 59],
       },
     ],
     intro: [{ speaker: 'NARRATOR', text: 'White Heron Castle held the Fifth Master, Hana’s true name, and the first truth Ren was not ready to hear.' }],
@@ -803,7 +797,6 @@ const chapterTemplate: ChapterTemplate[] = [
         ],
         opponent: { id: 'masanori', name: 'The Rain Shrine', title: 'Guard the Evidence', hidden: true, opening: '', pressured: '', counter: '' },
         complete: 'Ren and Hana repaired their trust and finally examined the evidence together.',
-        indices: [60, 61, 62, 63, 64, 65, 66, 67, 68, 69],
       },
       {
         id: 'masanoris-order', number: 2, title: 'Masanori’s Order', description: 'Nobumasa’s commander moves to seize Hana and destroy the records.',
@@ -823,7 +816,6 @@ const chapterTemplate: ChapterTemplate[] = [
         ],
         opponent: { id: 'masanori', name: 'General Masanori', title: 'Nobumasa’s Commander', opening: 'The alliance ends here.', pressured: 'Persistent. Nobumasa warned me about that.', counter: 'Your attention divides too easily.' },
         complete: 'Masanori failed to capture Hana but escaped with the evidence pouch.',
-        indices: [70, 71, 72, 73, 74, 75, 76, 77, 78, 79],
       },
       {
         id: 'trust-reforged', number: 3, title: 'Trust Reforged', description: 'Ren and Hana combine instinct and court knowledge to recover the evidence.',
@@ -843,7 +835,6 @@ const chapterTemplate: ChapterTemplate[] = [
         ],
         opponent: { id: 'masanori', name: 'General Masanori', title: 'The Broken Alliance', masterEncounter: true, opening: 'Trust makes you predictable.', pressured: 'No—they are covering each other’s openings.', counter: 'One doubt is all I need.' },
         complete: 'Ren and Hana recovered the evidence and reforged their partnership through complete honesty.',
-        indices: [80, 81, 82, 83, 84, 85, 86, 87, 88, 89],
       },
     ],
     intro: [{ speaker: 'NARRATOR', text: 'The truth strained Ren and Hana’s friendship just as Nobumasa’s commander arrived to break it completely.' }],
@@ -875,7 +866,6 @@ const chapterTemplate: ChapterTemplate[] = [
         ],
         opponent: { id: 'ashigaru-foot-soldier', name: 'Golden Guard', title: 'Dojo Courtyard', opening: 'Seal the gate!', pressured: 'Five crests? He truly has all five!', counter: 'Hold the line for Lord Nobumasa!' },
         complete: 'Ren used the five crests to enter the Golden Dojo while sparing its frightened guards.',
-        indices: [90, 91, 92, 93, 94, 95, 96, 97, 98, 99],
       },
       {
         id: 'false-title', number: 2, title: 'The False Title', description: 'Nobumasa offers Ren everything he wanted in exchange for obedience.',
@@ -896,7 +886,6 @@ const chapterTemplate: ChapterTemplate[] = [
         ],
         opponent: { id: 'takamine-nobumasa', name: 'Lord Nobumasa', title: 'Regent of White Heron', opening: 'Kneel, and your dream is fulfilled.', pressured: 'Why will you not take what you wanted?', counter: 'Idealism bends when the cost becomes real.' },
         complete: 'Ren rejected Nobumasa’s false title and convinced the Five Masters to hear Hana’s evidence.',
-        indices: [100, 101, 102, 103, 104, 105, 106, 107, 108, 109],
       },
       {
         id: 'own-blade', number: 3, title: 'Master of His Own Blade', description: 'Ren faces Nobumasa without surrendering the values each Master taught him.',
@@ -919,7 +908,6 @@ const chapterTemplate: ChapterTemplate[] = [
         ],
         opponent: { id: 'takamine-nobumasa', name: 'Lord Nobumasa', title: 'The False Master', masterEncounter: true, opening: 'Power is the only lesson that survives.', pressured: 'Those crests should not make him this strong.', counter: 'Your principles cannot shield everyone.' },
         complete: 'Ren defeated Nobumasa and helped Hana expose the conspiracy before the assembled Masters.',
-        indices: [110, 111, 112, 113, 114, 115, 116, 117, 118, 119],
       },
     ],
     intro: [{ speaker: 'NARRATOR', text: 'Five crests opened the Golden Dojo, where Nobumasa offered Ren the dream he had already outgrown.' }],
@@ -950,7 +938,6 @@ const chapterTemplate: ChapterTemplate[] = [
         ],
         opponent: { id: 'iwao-jubei', name: 'The Road Home', title: 'Dawn Practice', hidden: true, opening: '', pressured: '', counter: '' },
         complete: 'Ren reflected on the journey until an old teacher interrupted the peace.',
-        indices: [120, 121, 122, 123, 124, 125, 126, 127, 128, 129],
       },
       {
         id: 'old-ronins-rematch', number: 2, title: 'The Old Ronin’s Rematch', description: 'Jūbei asks Ren to show what the five crests changed.',
@@ -970,7 +957,6 @@ const chapterTemplate: ChapterTemplate[] = [
         ],
         opponent: { id: 'iwao-jubei', name: 'Iwao Jūbei', title: 'First Master', opening: 'Show me everything the road taught you.', pressured: 'Good. The dreamer learned to listen.', counter: 'Do not perform the lesson. Live it.' },
         complete: 'Ren matched Jūbei’s rhythm and earned the right to answer one final question.',
-        indices: [130, 131, 132, 133, 134, 135, 136, 137, 138, 139],
       },
       {
         id: 'meaning-of-mastery', number: 3, title: 'The Meaning of Mastery', description: 'Ren completes his journey with a final friendly duel and his own answer.',
@@ -995,7 +981,6 @@ const chapterTemplate: ChapterTemplate[] = [
         ],
         opponent: { id: 'iwao-jubei', name: 'Master Iwao Jūbei', title: 'The Final Lesson', masterEncounter: true, opening: 'One last time, dreamer.', pressured: 'That is your own blade at last.', counter: 'The road continues. So do you.' },
         complete: 'Ren became kensei and chose to use mastery as a responsibility rather than a destination.',
-        indices: [140, 141, 142, 143, 144, 145, 146, 147, 148, 149],
       },
     ],
     intro: [{ speaker: 'NARRATOR', text: 'Ren returned to the eastern road with five crests, one princess, and a dream transformed by everyone who shared it.' }],
@@ -1009,19 +994,23 @@ const chapterTemplate: ChapterTemplate[] = [
 export const getChapters = (level: JlptLevel): Chapter[] => {
   const vocabulary = JLPT_VOCABULARY[level]
   const selectWords = (indices: number[]) => indices.map((index) => vocabulary[index % vocabulary.length])
-  const stageCount = chapterTemplate.reduce((total, chapter) => total + (chapter.parts?.length ?? 0), 0)
-  const sampledIndices = level === 'N5' ? [] : Array.from(
-    { length: Math.min(vocabulary.length, stageCount * 10) },
-    (_, index) => Math.floor(index * vocabulary.length / Math.min(vocabulary.length, stageCount * 10)),
+  const curated = (indices?: number[]) => (level === 'N5' ? indices : undefined)
+  const stages = chapterTemplate.flatMap((chapter) => chapter.parts ?? [])
+  const usedIndices = new Set(stages.flatMap((part) => curated(part.indices) ?? []))
+  const remainingIndices = vocabulary.map((_, index) => index).filter((index) => !usedIndices.has(index))
+  const sampledStageCount = stages.filter((part) => !curated(part.indices)).length
+  const sampleSize = Math.min(remainingIndices.length, sampledStageCount * 10)
+  const sampledIndices = Array.from(
+    { length: sampleSize },
+    (_, position) => remainingIndices[Math.floor(position * remainingIndices.length / sampleSize)],
   )
-  let stageIndex = 0
+  let sampledCursor = 0
 
   return chapterTemplate.map(({ indices, ...chapter }) => {
     const parts = chapter.parts?.map(({ indices: partIndices, ...part }) => {
-      const words = level === 'N5'
-        ? selectWords(partIndices)
-        : selectWords(sampledIndices.slice(stageIndex * 10, (stageIndex + 1) * 10))
-      stageIndex += 1
+      const curatedIndices = curated(partIndices)
+      const words = curatedIndices ? selectWords(curatedIndices) : selectWords(sampledIndices.slice(sampledCursor, sampledCursor + 10))
+      if (!curatedIndices) sampledCursor += 10
       return {
         ...part,
         id: `${level.toLowerCase()}-${chapter.id}-${part.id}`,
