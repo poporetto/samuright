@@ -8,6 +8,7 @@ import type { Feedback, HudState, JlptLevel, RoundSummary, RunMode, VocabularyWo
 import { emptyProfile, masteryFor, masteryLabel, updateMastery, wordKey, type LearningProfile, type SessionRecord } from './game/learning'
 import { JLPT_LEVELS, JLPT_VOCABULARY } from './data/jlptVocabulary'
 import { ACHIEVEMENTS, dateKey, emptyProgression, rankForXp, rewardRound, type PlayerProgression } from './game/progression'
+import { readLocal, removeLocal, saveLocal } from './game/storage'
 import { CRESTS, unlockedCrests, type CrestId } from './game/crests'
 import { setMusicEnabled, setMusicMood, setMusicPaused, unlockMusic, type MusicMood } from './game/music'
 
@@ -76,19 +77,6 @@ const storyCrests: Partial<Record<number, { kanji: string; title: string }>> = {
   6: { kanji: '地', title: 'Earth' },
   7: { kanji: '水', title: 'Water' },
   8: { kanji: '空', title: 'Void' },
-}
-
-const saveLocal = (key: string, value: unknown) => {
-  try { localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value)) }
-  catch { /* Progress remains in memory if private browsing blocks storage. */ }
-}
-const readLocal = (key: string) => {
-  try { return localStorage.getItem(key) }
-  catch { return null }
-}
-const removeLocal = (key: string) => {
-  try { localStorage.removeItem(key) }
-  catch { /* Storage may be unavailable in private browsing. */ }
 }
 
 const loadProgress = (level: JlptLevel): Progress => {
