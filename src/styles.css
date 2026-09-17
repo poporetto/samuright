@@ -8,7 +8,7 @@ button:disabled { cursor: not-allowed; }
 .screen::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .18; background-image: radial-gradient(#c6a15b 0.5px, transparent .5px); background-size: 9px 9px; mask-image: linear-gradient(120deg, transparent 25%, black 75%, transparent); }
 .brand { position: absolute; z-index: 5; top: max(18%, 120px); left: 8%; letter-spacing: .42em; font-weight: 600; font-size: clamp(17px, 4vw, 23px); }
 .brand--small { position: relative; inset: auto; margin-top: max(5vh, 36px); font-size: 15px; text-align: center; }
-.icon-button { border: 1px solid #c6a15b; color: #a77925; background: rgba(250,248,243,.85); width: 48px; height: 48px; border-radius: 50%; }
+.icon-button { display: grid; place-items: center; padding: 0; border: 1px solid #c6a15b; color: #a77925; background: rgba(250,248,243,.85); width: 48px; height: 48px; border-radius: 50%; }
 .sound-button { position: absolute; z-index: 10; top: max(20px, env(safe-area-inset-top)); right: 24px; }
 .start-screen { background: #eee5d6; }
 .start-screen::after { z-index: 2; opacity: .1; }
@@ -295,5 +295,15 @@ button:disabled { cursor: not-allowed; }
 @media (orientation: landscape) and (max-height: 520px) { .question { right: 235px; } .question h2 { font-size: clamp(48px, 13vh, 70px); } .question--meaning-japanese h2 { font-size: clamp(30px, 9vh, 44px); } .battle-opponent { right: max(8px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); } .mascot { width: 180px; height: 180px; } .companion-mascot { width: 98px; height: 98px; } }
 @media (orientation: landscape) and (max-height: 520px) { .crest-rail { top: max(86px, calc(68px + env(safe-area-inset-top))); gap: 3px; }.crest-rail > small { min-width: 30px; }.crest-button { width: 38px; height: 38px; }.crest-button b { font-size: 16px; }.crest-button span { font-size: 5px; } }
 @media (prefers-reduced-motion: reduce) { .dialogue-art, .companion-mascot, .mascot--slash { animation: none; } .mascot { transition: none; } }
+.start-about { position: relative; z-index: 7; margin-top: 10px; color: #8a7a5a; }
+.licenses-screen .settings-card a { color: #a77925; }
+.license-list { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.license-list li { display: grid; gap: 3px; padding-top: 14px; border-top: 1px solid #efe9de; }
+.license-list strong { font-size: 13px; }
+.license-list span { color: #777b78; font-size: 12px; line-height: 1.45; }
+.license-list small { color: #777b78; font-size: 11px; word-break: break-all; }
+/* Screens without a sticky header or HUD keep their content below the status bar in the app. */
+.results-screen, .journey-screen, .review-screen { padding-top: max(1px, env(safe-area-inset-top)); }
+.ui-icon { display: inline-block; vertical-align: -0.14em; }
 /* Japanese text outside the serif headings: the web font when loaded, otherwise the system's Japanese sans, and a serif face as the last resort so kanji never fall back to missing-glyph boxes. */
 :lang(ja) { font-family: 'Noto Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Hiragino Mincho ProN', serif; }

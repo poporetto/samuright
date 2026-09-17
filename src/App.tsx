@@ -12,7 +12,7 @@ import { readLocal, removeLocal, saveLocal } from './game/storage'
 import { CRESTS, unlockedCrests, type CrestId } from './game/crests'
 import { setMusicEnabled, setMusicMood, setMusicPaused, unlockMusic, type MusicMood } from './game/music'
 
-type Screen = 'start' | 'level' | 'journey' | 'dojo' | 'dialogue' | 'game' | 'epilogue' | 'results' | 'review' | 'wordbook' | 'history' | 'achievements' | 'settings'
+type Screen = 'start' | 'level' | 'journey' | 'dojo' | 'dialogue' | 'game' | 'epilogue' | 'results' | 'review' | 'wordbook' | 'history' | 'achievements' | 'settings' | 'licenses'
 type Progress = { unlocked: number; completed: string[]; completedParts: string[]; bestScores: Record<string, number>; companionMet: boolean }
 const defaultProgress: Progress = { unlocked: 1, completed: [], completedParts: [], bestScores: {}, companionMet: false }
 const musicMoodForScreen = (screen: Screen): MusicMood => screen === 'game' ? 'battle' : screen === 'epilogue' || screen === 'results' ? 'victory' : screen === 'start' || screen === 'level' ? 'menu' : 'journey'
@@ -244,13 +244,39 @@ function Mascot({ state, dx = 0, dy = 0 }: { state: 'idle' | 'track' | 'slash'; 
   </div>
 }
 
-function StartScreen({ sound, setSound, onStory, onDojo }: { sound: boolean; setSound: (value: boolean) => void; onStory: () => void; onDojo: () => void }) {
+// Small UI icons are inline SVG rather than symbol characters: iOS system fonts
+// lack several of the glyphs the web build was relying on (◖ ◷ ⌄ and emoji).
+const ICON_PATHS: Record<string, React.ReactNode> = {
+  flame: <path d="M12 3c.4 3.2 3.6 4.6 3.6 8.4a3.6 3.6 0 1 1-7.2 0c0-1 .3-1.9.8-2.6.3 1 .9 1.6 1.7 1.8C10.4 8.4 10 6 12 3z" fill="currentColor" stroke="none" />,
+  sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" /></>,
+  gear: <><circle cx="12" cy="12" r="3" /><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" /></>,
+  star: <path d="M12 2.5c.6 4.6 3 7 7.5 9.5-4.5 2.5-6.9 4.9-7.5 9.5-.6-4.6-3-7-7.5-9.5 4.5-2.5 6.9-4.9 7.5-9.5z" fill="currentColor" stroke="none" />,
+  clock: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>,
+  'chevron-up': <path d="M6 14.5l6-6 6 6" />,
+  'chevron-down': <path d="M6 9.5l6 6 6-6" />,
+  check: <path d="M5 12.5l4.5 4.5L19 7.5" strokeWidth="2.6" />,
+  diamond: <path d="M12 4.5l7.5 7.5-7.5 7.5L4.5 12z" />,
+}
+
+function Icon({ name }: { name: keyof typeof ICON_PATHS }) {
+  return <svg className="ui-icon" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICON_PATHS[name]}</svg>
+}
+
+// Inline so it renders identically everywhere; iOS system fonts lack the ◖ glyph.
+function SoundIcon({ muted }: { muted: boolean }) {
+  return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 9.5v5h3.2L12 18.5v-13L7.2 9.5H4z" fill="currentColor" stroke="none" />
+    {muted ? <path d="M16 9.5l5 5M21 9.5l-5 5" /> : <><path d="M15.5 9.2a4 4 0 0 1 0 5.6" /><path d="M18.3 6.5a8 8 0 0 1 0 11" /></>}
+  </svg>
+}
+
+function StartScreen({ sound, setSound, onStory, onDojo, onAbout }: { sound: boolean; setSound: (value: boolean) => void; onStory: () => void; onDojo: () => void; onAbout: () => void }) {
   const beginWithAudio = (action: () => void) => { void unlockMusic(); action() }
   return <main className="screen start-screen">
     <div className="start-key-art" aria-hidden="true"><img src={startScreenKeyArt} alt="" draggable="false" /></div>
-    <button className="icon-button sound-button" onClick={() => beginWithAudio(() => setSound(!sound))} aria-label={sound ? 'Mute sound' : 'Enable sound'}>{sound ? '◖))' : '◖×'}</button>
+    <button className="icon-button sound-button" onClick={() => beginWithAudio(() => setSound(!sound))} aria-label={sound ? 'Mute sound' : 'Enable sound'}><SoundIcon muted={!sound} /></button>
     <div className="brand">SAMURIGHT</div>
-    <section className="start-copy"><p className="eyebrow">A journey through words.</p><h1 lang="ja">旅</h1><p className="translation">the journey</p><div className="mode-actions"><button className="primary-button" onClick={() => beginWithAudio(onStory)}>STORY MODE</button><button className="dojo-button" onClick={() => beginWithAudio(onDojo)}><span>DOJO MODE</span><small>Quick training · High score</small></button></div><p className="swipe-hint"><span>↔</span> Learn by the blade</p></section>
+    <section className="start-copy"><p className="eyebrow">A journey through words.</p><h1 lang="ja">旅</h1><p className="translation">the journey</p><div className="mode-actions"><button className="primary-button" onClick={() => beginWithAudio(onStory)}>STORY MODE</button><button className="dojo-button" onClick={() => beginWithAudio(onDojo)}><span>DOJO MODE</span><small>Quick training · High score</small></button></div><p className="swipe-hint"><span>↔</span> Swipe through the right answer</p><button className="text-button start-about" onClick={onAbout}>About &amp; licenses</button></section>
   </main>
 }
 
@@ -272,7 +298,7 @@ function LevelScreen({ selected, onSelect, onBack }: { selected: JlptLevel; onSe
 
 function DojoScreen({ level, onLevelChange, onStart, onBack }: { level: JlptLevel; onLevelChange: (level: JlptLevel) => void; onStart: () => void; onBack: () => void }) {
   return <main className="screen dojo-screen"><SubHeader title="Dojo Mode" onBack={onBack} />
-    <header className="dojo-heading"><p className="eyebrow">自由稽古 · FREE TRAINING</p><h1>Two-Minute Trial</h1><p>Sharpen speed, accuracy, and combos with your full {level} vocabulary deck.</p></header>
+    <header className="dojo-heading"><p className="eyebrow"><span lang="ja">自由稽古</span> · FREE TRAINING</p><h1>Two-Minute Trial</h1><p>Sharpen speed, accuracy, and combos with your full {level} vocabulary deck.</p></header>
     <nav className="dojo-levels" aria-label="Select Japanese level">{JLPT_LEVELS.map((option) => <button type="button" className={option === level ? 'is-selected' : ''} aria-pressed={option === level} onClick={() => onLevelChange(option)} key={option}>{option}</button>)}</nav>
     <section className="dojo-trial"><div className="dojo-mon" lang="ja">道</div><span><small>SELECTED TRIAL</small><strong>Two-Minute Trial</strong><p>Three Focus · Increasing speed · High score</p></span></section>
     <section className="dojo-rules"><div><b>02:00</b><small>TIME</small></div><div><b>3</b><small>FOCUS</small></div><div><b>{JLPT_VOCABULARY[level].length.toLocaleString()}</b><small>{level} WORDS</small></div></section>
@@ -291,7 +317,7 @@ function JourneyScreen({ progress, profile, player, level, chapters, words, onCh
   return <main className="screen journey-screen">
     <header className="journey-header"><div className="brand brand--small">SAMURIGHT</div><p className="eyebrow">REN'S JOURNEY</p><h1>Choose a chapter or stage</h1></header>
     {campaignComplete && <section className="journey-complete"><b lang="ja">剣聖</b><span><small>JOURNEY COMPLETE</small><strong>Ren has become a Sword Saint</strong><p>The road continues wherever there is more to learn.</p></span></section>}
-    <section className="player-rank"><span><b>RANK {rank.level}</b><small>{rank.title}</small></span><i><em style={{ width: `${rank.percent}%` }} /></i><strong>🔥 {player.streak}</strong></section>
+    <section className="player-rank"><span><b>RANK {rank.level}</b><small>{rank.title}</small></span><i><em style={{ width: `${rank.percent}%` }} /></i><strong><Icon name="flame" /> {player.streak}</strong></section>
     <div className="journey-path" aria-hidden="true" />
     <section className="chapter-list">
       {chapters.map((chapter) => {
@@ -301,9 +327,9 @@ function JourneyScreen({ progress, profile, player, level, chapters, words, onCh
         const expanded = chapter.id === expandedChapterId
         return <div className={`chapter-group ${expanded ? 'is-expanded' : ''}`} key={chapter.id}>
           <button className={`chapter-node ${complete ? 'is-complete' : ''}`} disabled={!unlocked} onClick={() => chapter.parts?.length ? setExpandedChapterId(expanded ? null : chapter.id) : onChapter(chapter)} aria-expanded={chapter.parts?.length ? expanded : undefined}>
-            <span className="chapter-number">{complete ? '✓' : unlocked ? chapter.number : '◇'}</span>
+            <span className="chapter-number">{complete ? <Icon name="check" /> : unlocked ? chapter.number : <Icon name="diamond" />}</span>
             <span><small>CHAPTER {chapter.number}</small><strong>{chapter.title}</strong><i lang="ja">{chapter.japaneseTitle}</i><em>{chapter.description}</em></span>
-            {chapter.parts ? <b>{completedPartCount}/{chapter.parts.length}<small> STAGES</small><span aria-hidden="true">{expanded ? '⌃' : '⌄'}</span></b> : progress.bestScores[chapter.id] ? <b>{progress.bestScores[chapter.id].toLocaleString()}</b> : null}
+            {chapter.parts ? <b>{completedPartCount}/{chapter.parts.length}<small> STAGES</small><span aria-hidden="true"><Icon name={expanded ? 'chevron-up' : 'chevron-down'} /></span></b> : progress.bestScores[chapter.id] ? <b>{progress.bestScores[chapter.id].toLocaleString()}</b> : null}
           </button>
           {expanded && unlocked && chapter.parts && <div className="chapter-parts-inline">
             {chapter.parts.map((part, index) => {
@@ -311,7 +337,7 @@ function JourneyScreen({ progress, profile, player, level, chapters, words, onCh
               const partUnlocked = index === 0 || progress.completedParts.includes(chapter.parts![index - 1].id)
               const roman = ['I', 'II', 'III'][index] ?? String(index + 1)
               return <button className={`chapter-part-node ${partComplete ? 'is-complete' : ''}`} disabled={!partUnlocked} onClick={() => onPart(chapter, part)} key={part.id}>
-                <span>{partComplete ? '✓' : partUnlocked ? roman : '◇'}</span>
+                <span>{partComplete ? <Icon name="check" /> : partUnlocked ? roman : <Icon name="diamond" />}</span>
                 <div><small>STAGE {roman}</small><strong>{part.title}</strong><p>{part.description}</p><em>{part.words.length} words</em></div>
                 <b aria-hidden="true">›</b>
               </button>
@@ -320,8 +346,8 @@ function JourneyScreen({ progress, profile, player, level, chapters, words, onCh
         </div>
       })}
     </section>
-    <button className={`daily-cta ${dailyDone ? 'is-complete' : ''}`} onClick={onDaily} disabled={dailyDone}><span>{dailyDone ? '✓ DAILY TRAINING COMPLETE' : '☀ DAILY CHALLENGE'}</span><b>{dailyDone ? 'Return tomorrow' : '12 words · 60 sec · +75 XP'}</b></button>
-    <nav className="learning-nav"><button onClick={() => onOpen('wordbook')}>WORD BOOK <b>{mastered}/{words.length}</b></button><button onClick={() => onOpen('achievements')}>CRESTS <b>{player.achievements.length}/6</b></button><button onClick={() => onOpen('settings')}>{level} · ⚙</button></nav>
+    <button className={`daily-cta ${dailyDone ? 'is-complete' : ''}`} onClick={onDaily} disabled={dailyDone}><span>{dailyDone ? <><Icon name="check" /> DAILY TRAINING COMPLETE</> : <><Icon name="sun" /> DAILY CHALLENGE</>}</span><b>{dailyDone ? 'Return tomorrow' : '12 words · 60 sec · +75 XP'}</b></button>
+    <nav className="learning-nav"><button onClick={() => onOpen('wordbook')}>WORD BOOK <b>{mastered}/{words.length}</b></button><button onClick={() => onOpen('achievements')}>CRESTS <b>{player.achievements.length}/6</b></button><button onClick={() => onOpen('settings')}>{level} · <Icon name="gear" /></button></nav>
     {weakCount > 0 && <button className="focus-cta" onClick={onFocus}><span>FOCUS TRAINING</span><b>{weakCount} weak words · 45 sec</b></button>}
     <PixelPortrait className="journey-mascot" />
   </main>
@@ -415,9 +441,9 @@ function GameScreen({ sound, chapter, words, profile, runMode, companionMet, ava
     return () => { offHud(); offFeedback(); offComplete(); offBattle(); offMascot(); if (companionTimer.current !== null) window.clearTimeout(companionTimer.current); if (mascotTimer.current !== null) window.clearTimeout(mascotTimer.current); if (opponentTimer.current !== null) window.clearTimeout(opponentTimer.current); if (battleTimer.current !== null) window.clearTimeout(battleTimer.current); game.current?.destroy(true); game.current = null }
   }, [availableCrests, chapter.opponent.counter, chapter.opponent.hidden, chapter.opponent.id, chapter.opponent.opening, chapter.opponent.pressured, masterEncounter, onComplete, profile, runMode, showCompanion, sound, words])
   return <main className={`screen game-screen game-screen--${runMode}`}><div ref={host} className="game-canvas" />
-    <header className="hud"><span>✦ <b>{hud.score.toLocaleString()}</b></span><span className="combo">×{hud.combo}</span><span className="hud-vitals"><small><b>FOCUS</b><i><em style={{ width: `${hud.focus / hud.maxFocus * 100}%` }} /></i></small>{runMode === 'chapter' && <small><b>{chapter.opponent.hidden ? 'PRACTICE' : `${masterEncounter ? `P${hud.battlePhase}` : chapter.number === 1 ? 'PRACTICE' : 'ENCOUNTER'} · ${chapter.opponent.name.toUpperCase()}`}</b><i><em className="resolve-fill" style={{ width: `${hud.resolve / hud.maxResolve * 100}%` }} /></i></small>}</span><span>◷ <b>{formatTime(hud.secondsLeft)}</b></span></header>
+    <header className="hud"><span><Icon name="star" /> <b>{hud.score.toLocaleString()}</b></span><span className="combo">×{hud.combo}</span><span className="hud-vitals"><small><b>FOCUS</b><i><em style={{ width: `${hud.focus / hud.maxFocus * 100}%` }} /></i></small>{runMode === 'chapter' && <small><b>{chapter.opponent.hidden ? 'PRACTICE' : `${masterEncounter ? `P${hud.battlePhase}` : chapter.number === 1 ? 'PRACTICE' : 'ENCOUNTER'} · ${chapter.opponent.name.toUpperCase()}`}</b><i><em className="resolve-fill" style={{ width: `${hud.resolve / hud.maxResolve * 100}%` }} /></i></small>}</span><span><Icon name="clock" /> <b>{formatTime(hud.secondsLeft)}</b></span></header>
     <div className="chapter-chip">{runMode === 'focus' ? 'Focus Training' : runMode === 'daily' ? 'Daily Challenge' : runMode === 'dojo' ? 'Dojo Mode' : chapter.title}</div>
-    <section className={`question question--${hud.mode}`} aria-live="polite"><p>{hud.promptLabel}</p><h2 lang={hud.mode === 'meaning-japanese' ? 'en' : 'ja'}>{hud.prompt}</h2>{hud.promptReading && <small>{hud.promptReading}</small>}</section>
+    <section className={`question question--${hud.mode}`} aria-live="polite"><p>{hud.promptLabel}</p><h2 lang={hud.mode === 'meaning-japanese' ? 'en' : 'ja'}>{hud.prompt}</h2>{hud.promptReading && <small lang="ja">{hud.promptReading}</small>}</section>
     {hud.availableCrests.length > 0 && <nav className="crest-rail" aria-label={`Crest techniques. ${hud.crestCharges} charges remaining`}><small>{hud.crestCharges} / 2</small>{hud.availableCrests.map((crest) => { const detail = CRESTS[crest]; const used = hud.usedCrests.includes(crest); return <button key={crest} type="button" className={`crest-button crest-button--${crest} ${used ? 'is-used' : ''}`} disabled={used || hud.crestCharges <= 0} onClick={() => gameEvents.emit('crest', { crest })} aria-label={`${detail.name} Crest: ${detail.technique}. ${detail.shortEffect}. ${used ? 'Already used' : 'Tap to activate'}`}><b lang="ja">{detail.kanji}</b><span>{detail.name}</span></button> })}</nav>}
     {runMode === 'chapter' && !chapter.opponent.hidden && opponentLine && <aside key={opponentLine} className="battle-opponent" aria-live="polite"><div className="battle-opponent__portrait"><img src={castArtwork[chapter.opponent.id]} alt={chapter.opponent.name} /></div><div className="battle-opponent__bubble"><span>{chapter.opponent.name}</span><small>{chapter.opponent.title}</small><p>{opponentLine}</p></div></aside>}
     {battleCue && <div key={battleCue.title} className="battle-cue" aria-live="assertive"><b>{battleCue.title}</b><span>{battleCue.message}</span></div>}
@@ -430,8 +456,8 @@ function SubHeader({ title, onBack }: { title: string; onBack: () => void }) { r
 function WordbookScreen({ profile, words, level, onBack }: { profile: LearningProfile; words: VocabularyWord[]; level: JlptLevel; onBack: () => void }) {
   const [selected, setSelected] = useState<VocabularyWord | null>(null)
   return <main className="screen library-screen"><SubHeader title={`${level} Word Book`} onBack={onBack} /><p className="library-summary">Mastered {words.filter((w) => (masteryFor(profile, w)?.level ?? 0) >= 4).length} of {words.length}</p>
-    <section className="word-grid">{words.map((word) => { const mastery = masteryFor(profile, word) ?? { level: 0, seen: 0, correct: 0, streak: 0, lastSeen: 0 }; return <button onClick={() => setSelected(word)} key={wordKey(word)}><b lang="ja">{word.japanese}</b><small>{word.reading}</small><span className={`mastery mastery--${mastery.level}`}>{masteryLabel(mastery.level)}</span></button> })}</section>
-    {selected && <div className="word-modal" onClick={() => setSelected(null)}><section onClick={(event) => event.stopPropagation()}><button onClick={() => setSelected(null)}>×</button><h1 lang="ja">{selected.japanese}</h1><p>{selected.reading}</p><strong>{selected.meaning}</strong>{(() => { const m = masteryFor(profile, selected) ?? { level: 0, seen: 0, correct: 0, streak: 0 }; return <div className="word-stats"><span>{masteryLabel(m.level)}</span><span>{m.seen ? Math.round(m.correct / m.seen * 100) : 0}% accuracy</span><span>{m.seen} seen</span></div> })()}</section></div>}
+    <section className="word-grid">{words.map((word) => { const mastery = masteryFor(profile, word) ?? { level: 0, seen: 0, correct: 0, streak: 0, lastSeen: 0 }; return <button onClick={() => setSelected(word)} key={wordKey(word)}><b lang="ja">{word.japanese}</b><small lang="ja">{word.reading}</small><span className={`mastery mastery--${mastery.level}`}>{masteryLabel(mastery.level)}</span></button> })}</section>
+    {selected && <div className="word-modal" onClick={() => setSelected(null)}><section onClick={(event) => event.stopPropagation()}><button onClick={() => setSelected(null)}>×</button><h1 lang="ja">{selected.japanese}</h1><p lang="ja">{selected.reading}</p><strong>{selected.meaning}</strong>{(() => { const m = masteryFor(profile, selected) ?? { level: 0, seen: 0, correct: 0, streak: 0 }; return <div className="word-stats"><span>{masteryLabel(m.level)}</span><span>{m.seen ? Math.round(m.correct / m.seen * 100) : 0}% accuracy</span><span>{m.seen} seen</span></div> })()}</section></div>}
   </main>
 }
 
@@ -449,9 +475,26 @@ function AchievementsScreen({ player, onBack, onHistory }: { player: PlayerProgr
   </main>
 }
 
-function SettingsScreen({ level, onChangeLevel, onBack, onReset }: { level: JlptLevel; onChangeLevel: () => void; onBack: () => void; onReset: () => void }) {
+function SettingsScreen({ level, onChangeLevel, onBack, onReset, onLicenses }: { level: JlptLevel; onChangeLevel: () => void; onBack: () => void; onReset: () => void; onLicenses: () => void }) {
   const [confirming, setConfirming] = useState(false)
-  return <main className="screen library-screen"><SubHeader title="Settings" onBack={onBack} /><section className="settings-card"><h2>Japanese level</h2><p>Your current path uses {level} vocabulary. Changing level keeps your existing progress.</p><button className="level-change-button" onClick={onChangeLevel}>CHANGE JLPT LEVEL</button></section><section className="settings-card"><h2>Learning data</h2><p>Progress is stored only on this device.</p>{confirming ? <div className="reset-confirm"><p>Erase chapters, mastery, scores, and history?</p><button onClick={onReset}>YES, ERASE</button><button onClick={() => setConfirming(false)}>CANCEL</button></div> : <button className="danger-button" onClick={() => setConfirming(true)}>RESET ALL PROGRESS</button>}</section></main>
+  return <main className="screen library-screen"><SubHeader title="Settings" onBack={onBack} /><section className="settings-card"><h2>Japanese level</h2><p>Your current path uses {level} vocabulary. Changing level keeps your existing progress.</p><button className="level-change-button" onClick={onChangeLevel}>CHANGE JLPT LEVEL</button></section><section className="settings-card"><h2>Learning data</h2><p>Progress is stored only on this device.</p>{confirming ? <div className="reset-confirm"><p>Erase chapters, mastery, scores, and history?</p><button onClick={onReset}>YES, ERASE</button><button onClick={() => setConfirming(false)}>CANCEL</button></div> : <button className="danger-button" onClick={() => setConfirming(true)}>RESET ALL PROGRESS</button>}</section><section className="settings-card"><h2>About</h2><p>Samuright is built on open Japanese dictionary data. See who made it possible and the licenses that apply.</p><button className="level-change-button" onClick={onLicenses}>ABOUT &amp; LICENSES</button></section></main>
+}
+
+const LICENSE_SOURCES = [
+  { name: 'OpenJLPT', role: 'Assembled N5–N1 vocabulary dataset (revision c42fd9fa)', license: 'CC BY-SA 4.0', url: 'https://github.com/evanclan/OpenJLPT' },
+  { name: 'JMdict / EDICT — Electronic Dictionary Research and Development Group', role: 'Vocabulary readings and English glosses', license: 'CC BY-SA 4.0', url: 'https://www.edrdg.org/' },
+  { name: 'KANJIDIC2 — EDRDG', role: 'Kanji data used upstream', license: 'CC BY-SA 4.0', url: 'https://www.edrdg.org/wiki/KANJIDIC_Project.html' },
+  { name: 'Jonathan Waller’s JLPT Resources', role: 'Community N5–N1 level assignments', license: 'CC BY', url: 'https://www.tanos.co.uk/jlpt/' },
+  { name: 'Tatoeba', role: 'Example sentences used upstream', license: 'CC BY 2.0 FR', url: 'https://tatoeba.org' },
+]
+
+function LicensesScreen({ onBack }: { onBack: () => void }) {
+  return <main className="screen library-screen licenses-screen"><SubHeader title="About & Licenses" onBack={onBack} />
+    <section className="settings-card"><h2>Samuright</h2><p>A Japanese vocabulary slash game. Story, artwork, and code © Andrias Taniwan. Progress is stored only on this device and nothing is sent anywhere.</p></section>
+    <section className="settings-card"><h2>Vocabulary data</h2><p>The N5–N1 word decks are derived from open dictionary and community data. The JLPT does not publish official vocabulary lists, so the level assignments are widely used community approximations rather than test specifications.</p><p>The derived deck data is distributed under the <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">Creative Commons Attribution-ShareAlike 4.0</a> license, and any dataset derived from it must be shared under the same terms. The EDRDG files are used in conformance with the group’s <a href="https://www.edrdg.org/edrdg/licence.html" target="_blank" rel="noreferrer">licence</a>.</p>
+      <ul className="license-list">{LICENSE_SOURCES.map((source) => <li key={source.name}><strong>{source.name}</strong><span>{source.role}</span><small>{source.license} · <a href={source.url} target="_blank" rel="noreferrer">{source.url.replace(/^https?:\/\//, '')}</a></small></li>)}</ul>
+    </section>
+  </main>
 }
 
 function ResultsScreen({ chapter, result, passed, earnedXp, newAchievements, player, storyCrest, campaignComplete, onJourney, onReplay, onReview }: { chapter: Chapter; result: RoundSummary; passed: boolean; earnedXp: number; newAchievements: string[]; player: PlayerProgression; storyCrest?: { kanji: string; title: string }; campaignComplete: boolean; onJourney: () => void; onReplay: () => void; onReview: () => void }) {
@@ -461,7 +504,7 @@ function ResultsScreen({ chapter, result, passed, earnedXp, newAchievements, pla
   return <main className="screen results-screen"><div className="brand brand--small">SAMURIGHT</div><p className="eyebrow">{campaignComplete ? 'JOURNEY COMPLETE' : result.mode === 'daily' ? 'DAILY CHALLENGE COMPLETE' : result.mode === 'dojo' ? 'DOJO TRAINING COMPLETE' : result.mode === 'focus' ? 'FOCUS TRAINING' : passed ? `CHAPTER ${chapter.number} CLEARED` : `CHAPTER ${chapter.number} · KEEP TRAINING`}</p><h1 className="final-score">{result.score.toLocaleString()}</h1><p className="score-label">FINAL SCORE</p>
     <div className="stats"><div><small>Accuracy</small><strong>{accuracy}%</strong></div><div><small>Best Combo</small><strong>{result.bestCombo}</strong></div><div><small>Correct</small><strong>{result.correct}/{result.attempted}</strong></div></div>
     <section className="review"><h2>Review these words</h2>{review.length ? review.map((word) => <div className="review-row" key={wordKey(word)}><span>!</span><b lang="ja">{word.japanese}</b><small>{word.meaning}</small></div>) : <p className="perfect">Perfect round. Your path is sharp.</p>}</section>
-    <section className="reward-card"><span><b>+{earnedXp} XP</b><small>RANK {rank.level} · {rank.title}</small></span><i><em style={{ width: `${rank.percent}%` }} /></i><strong>🔥 {player.streak} day streak</strong></section>
+    <section className="reward-card"><span><b>+{earnedXp} XP</b><small>RANK {rank.level} · {rank.title}</small></span><i><em style={{ width: `${rank.percent}%` }} /></i><strong><Icon name="flame" /> {player.streak} day streak</strong></section>
     {result.mode === 'chapter' && passed && storyCrest && <section className="achievement-toast story-crest"><b lang="ja">{storyCrest.kanji}</b><span><small>MASTER CREST EARNED</small><strong>{storyCrest.title}</strong></span></section>}
     {campaignComplete && <section className="campaign-finale"><b lang="ja">剣聖</b><span><small>THE GOLDEN DOJO RECOGNISES REN</small><strong>Sword Saint</strong><p>He reached the end of this journey without losing the joy that began it.</p></span></section>}
     {newAchievements.map((id) => { const crest = ACHIEVEMENTS.find((item) => item.id === id); return crest ? <section className="achievement-toast" key={id}><b lang="ja">{crest.japanese}</b><span><small>NEW CREST</small><strong>{crest.title}</strong></span></section> : null })}
@@ -474,13 +517,14 @@ function ReviewScreen({ words, onDone }: { words: VocabularyWord[]; onDone: () =
   const [index, setIndex] = useState(0); const [revealed, setRevealed] = useState(false); const word = words[index]
   const next = () => { if (!revealed) return setRevealed(true); if (index === words.length - 1) return onDone(); setIndex(index + 1); setRevealed(false) }
   return <main className="screen review-screen"><p className="eyebrow">WORD REVIEW</p><div className="review-progress"><i style={{ width: `${((index + 1) / words.length) * 100}%` }} /></div><p className="review-count">{index + 1} / {words.length}</p>
-    <section className={`review-card-large ${revealed ? 'is-revealed' : ''}`} onClick={next}><small>{revealed ? word.reading : 'Do you remember?'}</small><h1 lang="ja">{word.japanese}</h1><p>{revealed ? word.meaning : 'Tap to reveal'}</p></section>
+    <section className={`review-card-large ${revealed ? 'is-revealed' : ''}`} onClick={next}><small lang={revealed ? 'ja' : 'en'}>{revealed ? word.reading : 'Do you remember?'}</small><h1 lang="ja">{word.japanese}</h1><p>{revealed ? word.meaning : 'Tap to reveal'}</p></section>
     <PixelPortrait className="review-mascot" pose={revealed ? 1 : 0} /><button className="primary-button" onClick={next}>{revealed ? index === words.length - 1 ? 'FINISH' : 'NEXT WORD' : 'REVEAL'}</button>
   </main>
 }
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('start'); const [sound, setSound] = useState(true)
+  const [licensesReturn, setLicensesReturn] = useState<Screen>('start')
   const [jlptLevel, setJlptLevel] = useState<JlptLevel>(() => (readLocal('samuright-jlpt-level') as JlptLevel) || 'N5')
   const chapters = getChapters(jlptLevel); const vocabulary = JLPT_VOCABULARY[jlptLevel]
   const [chapter, setChapter] = useState(() => getChapters((readLocal('samuright-jlpt-level') as JlptLevel) || 'N5')[0]); const [result, setResult] = useState<RoundSummary | null>(null)
@@ -553,7 +597,7 @@ export default function App() {
     setScreen(summary.mode === 'chapter' && accuracy >= 70 ? 'epilogue' : 'results')
   }, [chapter, chapters.length, jlptLevel, selectedPart])
   const resetAll = () => { setProgress(defaultProgress); setLearning(emptyProfile()); setPlayer(emptyProgression()); setResult(null); setReviewWords([]); setSelectedPart(null); removeLocal('samuright-progress'); JLPT_LEVELS.forEach((level) => removeLocal(`samuright-progress-${level.toLowerCase()}`)); removeLocal('samuright-learning-v1'); removeLocal('samuright-player-v1'); removeLocal('samuright-jlpt-level'); setJlptLevel('N5'); setChapter(getChapters('N5')[0]); setScreen('start') }
-  if (screen === 'start') return <StartScreen sound={sound} setSound={setSound} onStory={() => setScreen('level')} onDojo={() => setScreen('dojo')} />
+  if (screen === 'start') return <StartScreen sound={sound} setSound={setSound} onStory={() => setScreen('level')} onDojo={() => setScreen('dojo')} onAbout={() => { setLicensesReturn('start'); setScreen('licenses') }} />
   if (screen === 'level') return <LevelScreen selected={jlptLevel} onSelect={chooseLevel} onBack={() => setScreen('start')} />
   if (screen === 'dojo') return <DojoScreen level={jlptLevel} onLevelChange={chooseDojoLevel} onStart={startDojo} onBack={() => setScreen('start')} />
   if (screen === 'journey') return <JourneyScreen progress={progress} profile={learning} player={player} level={jlptLevel} chapters={chapters} words={vocabulary} onChapter={chooseChapter} onPart={choosePart} onFocus={startFocus} onDaily={startDaily} onOpen={setScreen} />
@@ -564,6 +608,7 @@ export default function App() {
   if (screen === 'wordbook') return <WordbookScreen profile={learning} words={vocabulary} level={jlptLevel} onBack={() => setScreen('journey')} />
   if (screen === 'history') return <HistoryScreen sessions={learning.sessions} chapters={chapters} onBack={() => setScreen('journey')} />
   if (screen === 'achievements') return <AchievementsScreen player={player} onBack={() => setScreen('journey')} onHistory={() => setScreen('history')} />
-  if (screen === 'settings') return <SettingsScreen level={jlptLevel} onChangeLevel={() => setScreen('level')} onBack={() => setScreen('journey')} onReset={resetAll} />
+  if (screen === 'settings') return <SettingsScreen level={jlptLevel} onChangeLevel={() => setScreen('level')} onBack={() => setScreen('journey')} onReset={resetAll} onLicenses={() => { setLicensesReturn('settings'); setScreen('licenses') }} />
+  if (screen === 'licenses') return <LicensesScreen onBack={() => setScreen(licensesReturn)} />
   return <GameScreen sound={sound} chapter={activeStory} words={runMode === 'chapter' ? activeStory.words : reviewWords} profile={learning} runMode={runMode} companionMet={progress.companionMet} availableCrests={unlockedCrests(progress.completedParts)} onComplete={complete} />
 }
