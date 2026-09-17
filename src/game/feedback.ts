@@ -1,4 +1,6 @@
+import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics'
 import { getAudioContext, resumeAudioContext } from './audio'
+import { isNativeApp } from './native'
 import { duckMusic } from './music'
 
 type Cue = 'slash' | 'correct' | 'incorrect' | 'missed'
@@ -52,6 +54,19 @@ export function playCue(cue: Cue, enabled: boolean) {
   }
 }
 
-export function haptic(pattern: number | number[]) {
-  if ('vibrate' in navigator) navigator.vibrate(pattern)
+export type HapticCue = 'correct' | 'incorrect' | 'missed' | 'ability'
+
+const vibrationPatterns: Record<HapticCue, number | number[]> = { correct: 22, incorrect: [32, 28, 45], missed: [18, 35, 18], ability: [12, 22, 16] }
+
+/** iOS has no vibration patterns, so each cue maps to a Taptic feedback type. */
+export function haptic(cue: HapticCue) {
+  if (isNativeApp) {
+    const feedback = cue === 'correct' ? Haptics.notification({ type: NotificationType.Success })
+      : cue === 'incorrect' ? Haptics.notification({ type: NotificationType.Error })
+        : cue === 'missed' ? Haptics.notification({ type: NotificationType.Warning })
+          : Haptics.impact({ style: ImpactStyle.Medium })
+    feedback.catch(() => { /* Haptics are unavailable on this device. */ })
+    return
+  }
+  if ('vibrate' in navigator) navigator.vibrate(vibrationPatterns[cue])
 }

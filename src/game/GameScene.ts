@@ -490,7 +490,7 @@ export class GameScene extends Phaser.Scene {
     this.feedback('correct', 'CORRECT')
     this.burst(target.container.x, target.container.y, 0xe4513d)
     playCue('correct', this.soundEnabled)
-    haptic(22)
+    haptic('correct')
     this.safelySliceTarget(target, slashStart, slashEnd, 0xe4513d)
   }
 
@@ -507,7 +507,7 @@ export class GameScene extends Phaser.Scene {
     this.feedback('incorrect', 'WRONG TARGET')
     this.burst(target.container.x, target.container.y, 0x8c8f8d)
     playCue('incorrect', this.soundEnabled)
-    haptic([32, 28, 45])
+    haptic('incorrect')
     this.safelySliceTarget(target, slashStart, slashEnd, 0x626765)
   }
 
@@ -525,7 +525,7 @@ export class GameScene extends Phaser.Scene {
     this.emitHud()
     this.feedback('missed', 'MISSED')
     playCue('missed', this.soundEnabled)
-    haptic([18, 35, 18])
+    haptic('missed')
   }
 
   private destroyTarget(target: Target) {
@@ -870,7 +870,7 @@ export class GameScene extends Phaser.Scene {
       void: 'False forms fade from sight.',
     }
     gameEvents.emit('battle', { type: 'ability', title: `${CRESTS[crest].kanji} · ${CRESTS[crest].technique.toUpperCase()}`, message: copy[crest] })
-    haptic([12, 22, 16])
+    haptic('ability')
     if (crest === 'wind') this.blowAwayWrongTarget()
     if (crest === 'fire') { this.fireTurns = 1; this.burnWrongTarget() }
     if (crest === 'earth') { this.earthTurns = 1; this.currentEarth = true; this.arrangeTargets() }
