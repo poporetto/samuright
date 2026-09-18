@@ -262,6 +262,11 @@ function Icon({ name }: { name: keyof typeof ICON_PATHS }) {
   return <svg className="ui-icon" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICON_PATHS[name]}</svg>
 }
 
+/** One pip per point so a health bar reads as a count, not a gauge. */
+function Pips({ value, max, label, className = '' }: { value: number; max: number; label: string; className?: string }) {
+  return <i className={`hud-pips ${className}`} role="img" aria-label={`${label}: ${value} of ${max}`}>{Array.from({ length: max }, (_, index) => <em key={index} className={index < value ? 'is-full' : undefined} />)}</i>
+}
+
 // Inline so it renders identically everywhere; iOS system fonts lack the ◖ glyph.
 function SoundIcon({ muted }: { muted: boolean }) {
   return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -300,7 +305,7 @@ function DojoScreen({ level, onLevelChange, onStart, onBack }: { level: JlptLeve
   return <main className="screen dojo-screen"><SubHeader title="Dojo Mode" onBack={onBack} />
     <header className="dojo-heading"><p className="eyebrow"><span lang="ja">自由稽古</span> · FREE TRAINING</p><h1>Two-Minute Trial</h1><p>Sharpen speed, accuracy, and combos with your full {level} vocabulary deck.</p></header>
     <nav className="dojo-levels" aria-label="Select Japanese level">{JLPT_LEVELS.map((option) => <button type="button" className={option === level ? 'is-selected' : ''} aria-pressed={option === level} onClick={() => onLevelChange(option)} key={option}>{option}</button>)}</nav>
-    <section className="dojo-trial"><div className="dojo-mon" lang="ja">道</div><span><small>SELECTED TRIAL</small><strong>Two-Minute Trial</strong><p>Three Focus · Increasing speed · High score</p></span></section>
+    <section className="dojo-trial"><div className="dojo-mon" lang="ja">道</div><span><small>SELECTED TRIAL</small><strong>Two-Minute Trial</strong><p>Three lives · Increasing speed · High score</p></span></section>
     <section className="dojo-rules"><div><b>02:00</b><small>TIME</small></div><div><b>3</b><small>FOCUS</small></div><div><b>{JLPT_VOCABULARY[level].length.toLocaleString()}</b><small>{level} WORDS</small></div></section>
     <button className="primary-button" onClick={onStart}>BEGIN TRAINING</button><PixelPortrait className="dojo-mascot" />
   </main>
@@ -318,7 +323,6 @@ function JourneyScreen({ progress, profile, player, level, chapters, words, onCh
     <header className="journey-header"><div className="brand brand--small">SAMURIGHT</div><p className="eyebrow">REN'S JOURNEY</p><h1>Choose a chapter or stage</h1></header>
     {campaignComplete && <section className="journey-complete"><b lang="ja">剣聖</b><span><small>JOURNEY COMPLETE</small><strong>Ren has become a Sword Saint</strong><p>The road continues wherever there is more to learn.</p></span></section>}
     <section className="player-rank"><span><b>RANK {rank.level}</b><small>{rank.title}</small></span><i><em style={{ width: `${rank.percent}%` }} /></i><strong><Icon name="flame" /> {player.streak}</strong></section>
-    <div className="journey-path" aria-hidden="true" />
     <section className="chapter-list">
       {chapters.map((chapter) => {
         const unlocked = chapter.number <= progress.unlocked
@@ -349,7 +353,7 @@ function JourneyScreen({ progress, profile, player, level, chapters, words, onCh
     <button className={`daily-cta ${dailyDone ? 'is-complete' : ''}`} onClick={onDaily} disabled={dailyDone}><span>{dailyDone ? <><Icon name="check" /> DAILY TRAINING COMPLETE</> : <><Icon name="sun" /> DAILY CHALLENGE</>}</span><b>{dailyDone ? 'Return tomorrow' : '12 words · 60 sec · +75 XP'}</b></button>
     <nav className="learning-nav"><button onClick={() => onOpen('wordbook')}>WORD BOOK <b>{mastered}/{words.length}</b></button><button onClick={() => onOpen('achievements')}>CRESTS <b>{player.achievements.length}/6</b></button><button onClick={() => onOpen('settings')}>{level} · <Icon name="gear" /></button></nav>
     {weakCount > 0 && <button className="focus-cta" onClick={onFocus}><span>FOCUS TRAINING</span><b>{weakCount} weak words · 45 sec</b></button>}
-    <PixelPortrait className="journey-mascot" />
+    <div className="journey-mascot" aria-hidden="true"><img src={renDialogueArtwork} alt="" draggable="false" /></div>
   </main>
 }
 
@@ -384,6 +388,8 @@ function GameScreen({ sound, chapter, words, profile, runMode, companionMet, ava
   const [battleCue, setBattleCue] = useState<{ title: string; message: string } | null>(null)
   const showCompanion = runMode === 'chapter' ? chapter.number >= 2 : companionMet
   const masterEncounter = runMode === 'chapter' && chapter.opponent.masterEncounter === true
+  // The HUD fits one short word per bar, so an opponent goes by the last word of their name; master duels add the stance number.
+  const opponentLabel = chapter.opponent.hidden ? 'PRACTICE' : `${chapter.opponent.name.split(' ').pop()}${masterEncounter ? ` ${['I', 'II', 'III'][hud.battlePhase - 1] ?? hud.battlePhase}` : ''}`.toUpperCase()
   useEffect(() => {
     correctCheerCount.current = 0
     const showOpponentLine = (line: string, duration = 1900) => {
@@ -441,7 +447,15 @@ function GameScreen({ sound, chapter, words, profile, runMode, companionMet, ava
     return () => { offHud(); offFeedback(); offComplete(); offBattle(); offMascot(); if (companionTimer.current !== null) window.clearTimeout(companionTimer.current); if (mascotTimer.current !== null) window.clearTimeout(mascotTimer.current); if (opponentTimer.current !== null) window.clearTimeout(opponentTimer.current); if (battleTimer.current !== null) window.clearTimeout(battleTimer.current); game.current?.destroy(true); game.current = null }
   }, [availableCrests, chapter.opponent.counter, chapter.opponent.hidden, chapter.opponent.id, chapter.opponent.opening, chapter.opponent.pressured, masterEncounter, onComplete, profile, runMode, showCompanion, sound, words])
   return <main className={`screen game-screen game-screen--${runMode}`}><div ref={host} className="game-canvas" />
-    <header className="hud"><span><Icon name="star" /> <b>{hud.score.toLocaleString()}</b></span><span className="combo">×{hud.combo}</span><span className="hud-vitals"><small><b>FOCUS</b><i><em style={{ width: `${hud.focus / hud.maxFocus * 100}%` }} /></i></small>{runMode === 'chapter' && <small><b>{chapter.opponent.hidden ? 'PRACTICE' : `${masterEncounter ? `P${hud.battlePhase}` : chapter.number === 1 ? 'PRACTICE' : 'ENCOUNTER'} · ${chapter.opponent.name.toUpperCase()}`}</b><i><em className="resolve-fill" style={{ width: `${hud.resolve / hud.maxResolve * 100}%` }} /></i></small>}</span><span><Icon name="clock" /> <b>{formatTime(hud.secondsLeft)}</b></span></header>
+    <header className="hud">
+      <span className="hud-stat"><b><Icon name="star" /> {hud.score.toLocaleString()}</b><small>SCORE</small></span>
+      <span className="hud-stat combo"><b>×{hud.combo}</b><small>COMBO</small></span>
+      <span className="hud-vitals">
+        <small><b>REN</b><Pips value={hud.focus} max={hud.maxFocus} label="Ren’s focus" /></small>
+        {runMode === 'chapter' && <small><b>{opponentLabel}</b><Pips value={hud.resolve} max={hud.maxResolve} label={`${opponentLabel} resolve`} className="resolve-pips" /></small>}
+      </span>
+      <span className="hud-stat"><b><Icon name="clock" /> {formatTime(hud.secondsLeft)}</b><small>TIME LEFT</small></span>
+    </header>
     <div className="chapter-chip">{runMode === 'focus' ? 'Focus Training' : runMode === 'daily' ? 'Daily Challenge' : runMode === 'dojo' ? 'Dojo Mode' : chapter.title}</div>
     <section className={`question question--${hud.mode}`} aria-live="polite"><p>{hud.promptLabel}</p><h2 lang={hud.mode === 'meaning-japanese' ? 'en' : 'ja'}>{hud.prompt}</h2>{hud.promptReading && <small lang="ja">{hud.promptReading}</small>}</section>
     {hud.availableCrests.length > 0 && <nav className="crest-rail" aria-label={`Crest techniques. ${hud.crestCharges} charges remaining`}><small>{hud.crestCharges} / 2</small>{hud.availableCrests.map((crest) => { const detail = CRESTS[crest]; const used = hud.usedCrests.includes(crest); return <button key={crest} type="button" className={`crest-button crest-button--${crest} ${used ? 'is-used' : ''}`} disabled={used || hud.crestCharges <= 0} onClick={() => gameEvents.emit('crest', { crest })} aria-label={`${detail.name} Crest: ${detail.technique}. ${detail.shortEffect}. ${used ? 'Already used' : 'Tap to activate'}`}><b lang="ja">{detail.kanji}</b><span>{detail.name}</span></button> })}</nav>}
