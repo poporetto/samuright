@@ -1,4 +1,4 @@
-# Samuright — Story and Battle Plan
+# Kotodō — Story and Battle Plan
 
 ## Core premise
 

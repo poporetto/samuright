@@ -1,4 +1,4 @@
-# Samuright
+# Kotodō — The Way of Words
 
 A mobile-first Japanese vocabulary slash game built with React, TypeScript, Phaser, and Vite. Story Mode follows Ren and Hana across eleven chapters; Dojo Mode is a two-minute score run. Decks cover JLPT N5–N1 (see `src/data/jlpt/README.md` for the data sources and license).
 

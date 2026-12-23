@@ -293,7 +293,11 @@ export class GameScene extends Phaser.Scene {
     if (this.revealingAnswer) return this.drawTrail()
     this.elapsed += frameDelta
     this.questionElapsed += frameDelta
-    this.secondsLeft = Math.max(0, this.roundSeconds - Math.floor(this.elapsed / 1000))
+    const secondsLeft = Math.max(0, this.roundSeconds - Math.floor(this.elapsed / 1000))
+    if (secondsLeft !== this.secondsLeft) {
+      this.secondsLeft = secondsLeft
+      this.emitHud()
+    }
     if (this.secondsLeft <= 0 || this.lives <= 0) return this.completeRound()
 
     const storyPressure = this.runMode === 'chapter' && this.masterEncounter ? this.battlePhase === 3 ? 1.18 : this.battlePhase === 2 ? 1.08 : 1 : 1

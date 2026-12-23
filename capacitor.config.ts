@@ -4,7 +4,7 @@ import type { CapacitorConfig } from '@capacitor/cli'
 // `npm run build` must run before `npx cap sync`.
 const config: CapacitorConfig = {
   appId: 'com.poporetto.samuright',
-  appName: 'Samuright',
+  appName: 'Kotodō',
   webDir: 'docs',
   backgroundColor: '#faf8f3',
   ios: {

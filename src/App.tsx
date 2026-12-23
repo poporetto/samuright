@@ -121,6 +121,14 @@ const dailyDeck = (words: VocabularyWord[], level: JlptLevel) => {
   return [...words].sort((a, b) => score(a) - score(b)).slice(0, 12)
 }
 const formatTime = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
+/**
+ * Width of a prompt in units of its font size, so CSS can shrink long ones to
+ * the space beside the crest buttons. Japanese stays on one line, one unit per
+ * character. English wraps, so it depends on its longest word and total length.
+ */
+const promptUnits = (prompt: string, english: boolean) => english
+  ? Math.max(...prompt.split(/\s+/).map((word) => word.length * .8), Math.sqrt(prompt.length) * 1.5)
+  : prompt.length
 const uniqueWords = (words: VocabularyWord[]) => Array.from(new Map(words.map((word) => [wordKey(word), word])).values())
 
 function PixelPortrait({ pose = 0, className = '' }: { pose?: number; className?: string }) {
@@ -482,7 +490,7 @@ function GameScreen({ sound, chapter, words, profile, runMode, companionMet, ava
       <span className="hud-stat"><b><Icon name="clock" /> {formatTime(hud.secondsLeft)}</b><small>TIME LEFT</small></span>
     </header>
     <div className="chapter-chip">{runMode === 'focus' ? 'Focus Training' : runMode === 'daily' ? 'Daily Challenge' : runMode === 'dojo' ? 'Dojo Mode' : chapter.title}</div>
-    <section className={`question question--${hud.mode}`} aria-live="polite"><p>{hud.promptLabel}</p><h2 lang={hud.mode === 'meaning-japanese' ? 'en' : 'ja'}>{hud.prompt}</h2>{hud.promptReading && <small lang="ja">{hud.promptReading}</small>}</section>
+    <section className={`question question--${hud.mode}`} aria-live="polite"><p>{hud.promptLabel}</p><h2 lang={hud.mode === 'meaning-japanese' ? 'en' : 'ja'} style={{ '--prompt-units': promptUnits(hud.prompt, hud.mode === 'meaning-japanese') } as React.CSSProperties}>{hud.prompt}</h2>{hud.promptReading && <small lang="ja">{hud.promptReading}</small>}</section>
     {hud.availableCrests.length > 0 && <nav className="crest-rail" aria-label={`Crest techniques. ${hud.crestCharges} charges remaining`}><small>{hud.crestCharges} / 2</small>{hud.availableCrests.map((crest) => { const detail = CRESTS[crest]; const used = hud.usedCrests.includes(crest); return <button key={crest} type="button" className={`crest-button crest-button--${crest} ${used ? 'is-used' : ''}`} disabled={used || hud.crestCharges <= 0} onClick={() => gameEvents.emit('crest', { crest })} aria-label={`${detail.name} Crest: ${detail.technique}. ${detail.shortEffect}. ${used ? 'Already used' : 'Tap to activate'}`}><b lang="ja">{detail.kanji}</b><span>{detail.name}</span></button> })}</nav>}
     {runMode === 'chapter' && !chapter.opponent.hidden && opponentLine && <aside key={opponentLine} className="battle-opponent" aria-live="polite"><div className="battle-opponent__portrait"><img src={castArtwork[chapter.opponent.id]} alt={chapter.opponent.name} /></div><div className="battle-opponent__bubble"><span>{chapter.opponent.name}</span><small>{chapter.opponent.title}</small><p>{opponentLine}</p></div></aside>}
     {battleCue && <div key={battleCue.title} className="battle-cue" aria-live="assertive"><b>{battleCue.title}</b><span>{battleCue.message}</span></div>}
