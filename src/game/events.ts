@@ -9,6 +9,7 @@ type Events = {
   mascot: { state: 'idle' | 'track' | 'slash'; dx?: number; dy?: number }
   battle: { type: 'phase' | 'ability'; phase?: 1 | 2 | 3; title: string; message: string }
   crest: { crest: CrestId }
+  pause: { paused: boolean }
 }
 
 type Listener<K extends keyof Events> = (value: Events[K]) => void

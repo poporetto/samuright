@@ -41,4 +41,4 @@ export type HudState = {
   usedCrests: CrestId[]
 }
 
-export type Feedback = { type: 'correct' | 'incorrect' | 'missed'; message: string }
+export type Feedback = { type: 'correct' | 'incorrect' | 'missed'; message: string; word: VocabularyWord }

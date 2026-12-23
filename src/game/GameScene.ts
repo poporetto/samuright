@@ -26,6 +26,15 @@ type Target = {
 
 type Point = { x: number; y: number }
 
+// iOS draws "?" boxes when system-ui is asked for Japanese, so those cards name a Japanese font first.
+const JAPANESE_TEXT = /[\u3005\u3040-\u30ff\u3400-\u9fff]/
+const cardFontFor = (text: string) => JAPANESE_TEXT.test(text)
+  ? "'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif"
+  : 'Inter, system-ui, sans-serif'
+
+/** How long a mistake stays on screen with its correct answer. The round clock stops meanwhile. */
+const ANSWER_REVEAL_MS = 1600
+
 export class GameScene extends Phaser.Scene {
   private targets: Target[] = []
   private trail: Point[] = []
@@ -56,6 +65,8 @@ export class GameScene extends Phaser.Scene {
   private pointerDown = false
   private nativeTouchActive = false
   private finished = false
+  private paused = false
+  private revealingAnswer = false
   private questionAdvanceTimer: number | null = null
   private questionAdvanceQueued = false
   private questionAdvanceDeadline = 0
@@ -77,6 +88,7 @@ export class GameScene extends Phaser.Scene {
   private currentWater = false
   private currentMasterTechnique: CrestId | null = null
   private offCrest?: () => void
+  private offPause?: () => void
 
   constructor() { super('game') }
 
@@ -95,6 +107,7 @@ export class GameScene extends Phaser.Scene {
     this.resolve = this.maxResolve
     this.score = 0; this.combo = 0; this.bestCombo = 0; this.correct = 0; this.attempted = 0
     this.elapsed = 0; this.outcomes = []; this.incorrect = []; this.finished = false; this.hitStopMs = 0
+    this.paused = false; this.revealingAnswer = false
     this.battlePhase = 1; this.usedCrests = []; this.crestCharges = 2; this.questionNumber = 0
     this.fireTurns = 0; this.earthTurns = 0; this.waterTurns = 0; this.currentEarth = false; this.currentWater = false
     this.currentMasterTechnique = this.masterEncounter ? this.crestForOpponent() : null
@@ -113,17 +126,45 @@ export class GameScene extends Phaser.Scene {
     this.input.on('pointerupoutside', this.onPointerUp, this)
     this.input.on('pointercancel', this.onPointerCancel, this)
     this.bindNativeTouchInput()
+    // Destroying the game emits only 'destroy', so a battle left midway needs both.
     this.events.once('shutdown', this.handleShutdown, this)
+    this.events.once('destroy', this.handleShutdown, this)
     this.offCrest = gameEvents.on('crest', ({ crest }) => this.activateCrest(crest))
+    this.offPause = gameEvents.on('pause', ({ paused }) => this.setPaused(paused))
     this.nextQuestion()
     if (this.currentMasterTechnique) this.time.delayedCall(180, () => this.announceMasterTechnique(this.currentMasterTechnique!))
   }
 
   private handleShutdown() {
+    this.finished = true
     this.unbindNativeTouchInput()
     this.clearQuestionAdvanceTimer()
     this.offCrest?.()
     this.offCrest = undefined
+    this.offPause?.()
+    this.offPause = undefined
+  }
+
+  private setPaused(paused: boolean) {
+    if (this.finished || this.paused === paused) return
+    this.paused = paused
+    if (paused) {
+      this.cancelSwipe()
+      this.nativeTouchActive = false
+      // The question timer runs on the browser clock, so pausing the scene does not stop it.
+      if (this.questionAdvanceQueued) {
+        if (this.questionAdvanceTimer !== null) window.clearTimeout(this.questionAdvanceTimer)
+        this.questionAdvanceTimer = null
+        this.questionAdvanceRemainingMs = Math.max(0, Math.min(this.questionAdvanceRemainingMs, this.questionAdvanceDeadline - Date.now()))
+      }
+      this.scene.pause()
+      return
+    }
+    this.scene.resume()
+    if (this.questionAdvanceQueued) {
+      this.questionAdvanceDeadline = Date.now() + this.questionAdvanceRemainingMs
+      this.questionAdvanceTimer = window.setTimeout(() => this.runQuestionAdvance(), this.questionAdvanceRemainingMs)
+    }
   }
 
   /**
@@ -183,7 +224,7 @@ export class GameScene extends Phaser.Scene {
     const firstTouch = (event: TouchEvent) => event.changedTouches[0] ?? event.touches[0]
     const start = (event: TouchEvent) => {
       const touch = firstTouch(event)
-      if (!touch || this.finished) return
+      if (!touch || this.finished || this.paused) return
       event.preventDefault()
       this.nativeTouchActive = true
       this.beginSwipe(toPoint(touch))
@@ -229,7 +270,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number) {
-    if (this.finished) return
+    if (this.finished || this.paused) return
     // Browsers can report a multi-second frame after a tab, screenshot, audio
     // prompt, or iOS gesture temporarily suspends rendering. Never let that
     // single frame teleport targets off-screen or consume an entire question.
@@ -247,6 +288,9 @@ export class GameScene extends Phaser.Scene {
       this.drawTrail()
       return
     }
+    // Hold the clock and the cards while the correct answer is shown. This also
+    // lets the final mistake be read before the round ends.
+    if (this.revealingAnswer) return this.drawTrail()
     this.elapsed += frameDelta
     this.questionElapsed += frameDelta
     this.secondsLeft = Math.max(0, this.roundSeconds - Math.floor(this.elapsed / 1000))
@@ -293,6 +337,7 @@ export class GameScene extends Phaser.Scene {
     if (this.finished) return
     this.questionAdvanceQueued = false
     this.questionAdvanceRemainingMs = 0
+    this.revealingAnswer = false
     if (this.deck.length === 0) this.deck = this.makeDeck()
     this.current = this.deck.shift()!
     this.questionMode = chooseMode(this.current, this.learningProfile)
@@ -347,7 +392,7 @@ export class GameScene extends Phaser.Scene {
     const usableHeight = cardHeight - 14
     let fontSize = Math.floor(preferredFontSize)
     const label = this.add.text(0, 0, text, {
-      fontFamily: 'Inter, system-ui, sans-serif',
+      fontFamily: cardFontFor(text),
       fontSize: `${fontSize}px`,
       color: '#202322',
       align: 'center',
@@ -372,14 +417,14 @@ export class GameScene extends Phaser.Scene {
   }
 
   private beginSwipe(point: Point) {
-    if (this.finished) return
+    if (this.finished || this.paused) return
     this.pointerDown = true
     this.trail = [point]
     gameEvents.emit('mascot', { state: 'track', dx: 0, dy: 0 })
   }
 
   private moveSwipe(point: Point) {
-    if (!this.pointerDown || this.finished) return
+    if (!this.pointerDown || this.finished || this.paused) return
     const previous = this.trail[this.trail.length - 1]
     if (Phaser.Math.Distance.Between(previous.x, previous.y, point.x, point.y) < 4) return
     this.trail.push(point)
@@ -501,7 +546,8 @@ export class GameScene extends Phaser.Scene {
     this.combo = 0
     this.lives--
     this.incorrect.push(this.current)
-    this.scheduleQuestionAdvance(520, () => this.lives > 0 ? this.nextQuestion() : this.completeRound())
+    this.revealingAnswer = true
+    this.scheduleQuestionAdvance(ANSWER_REVEAL_MS, () => this.lives > 0 ? this.nextQuestion() : this.completeRound())
     this.recordOutcome(false)
     this.emitHud()
     this.feedback('incorrect', 'WRONG TARGET')
@@ -520,7 +566,8 @@ export class GameScene extends Phaser.Scene {
     this.combo = 0
     this.lives--
     this.incorrect.push(this.current)
-    this.scheduleQuestionAdvance(450, () => this.lives > 0 ? this.nextQuestion() : this.completeRound())
+    this.revealingAnswer = true
+    this.scheduleQuestionAdvance(ANSWER_REVEAL_MS, () => this.lives > 0 ? this.nextQuestion() : this.completeRound())
     this.recordOutcome(false)
     this.emitHud()
     this.feedback('missed', 'MISSED')
@@ -652,7 +699,7 @@ export class GameScene extends Phaser.Scene {
       background.lineBetween(side < 0 ? 2 : -2, height * .08, side < 0 ? -2 : 2, height * .42)
       const index = side < 0 ? 0 : 1
       const label = this.add.text(side * width * .25, 0, labels[index], {
-        fontFamily: 'Inter, system-ui, sans-serif', fontSize: `${Math.max(13, fontSize * .78)}px`, color: '#202322',
+        fontFamily: cardFontFor(target.meaning), fontSize: `${Math.max(13, fontSize * .78)}px`, color: '#202322',
         align: 'center', lineSpacing: -3, wordWrap: { width: width * .43, useAdvancedWrap: true },
       }).setOrigin(.5)
       fragments.push(this.add.container(x, y, [background, label]).setRotation(rotation).setDepth(24))
@@ -714,7 +761,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private feedback(type: 'correct' | 'incorrect' | 'missed', message: string) {
-    gameEvents.emit('feedback', { type, message })
+    gameEvents.emit('feedback', { type, message, word: this.current })
   }
 
   private crestForOpponent(): CrestId | null {
@@ -859,7 +906,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private activateCrest(crest: CrestId) {
-    if (this.finished || this.questionAdvanceQueued || this.crestCharges <= 0 || !this.availableCrests.includes(crest) || this.usedCrests.includes(crest)) return
+    if (this.finished || this.paused || this.questionAdvanceQueued || this.crestCharges <= 0 || !this.availableCrests.includes(crest) || this.usedCrests.includes(crest)) return
     this.crestCharges--
     this.usedCrests.push(crest)
     const copy: Record<CrestId, string> = {

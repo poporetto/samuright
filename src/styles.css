@@ -10,6 +10,8 @@ button:disabled { cursor: not-allowed; }
 .brand img { display: block; width: 100%; height: auto; }
 .brand--small { position: relative; inset: auto; width: min(76%, 280px); margin: max(5vh, 36px) auto 0; }
 .icon-button { display: grid; place-items: center; padding: 0; border: 1px solid #c6a15b; color: #a77925; background: rgba(250,248,243,.85); width: 48px; height: 48px; border-radius: 50%; }
+.screen-back { position: absolute; z-index: 10; top: max(14px, env(safe-area-inset-top)); left: 16px; width: 44px; height: 44px; font-size: 22px; }
+.dialogue-skip { position: absolute; z-index: 10; top: max(14px, env(safe-area-inset-top)); right: 16px; min-height: 44px; padding: 0 14px; color: #8a6219; border: 1px solid #c6a15b; border-radius: 999px; background: rgba(250,248,243,.85); font-size: 12px; font-weight: 800; letter-spacing: .12em; }
 .sound-button { position: absolute; z-index: 10; top: max(20px, env(safe-area-inset-top)); right: 24px; }
 .start-screen { background: #eee5d6; }
 .start-screen::after { z-index: 2; opacity: .1; }
@@ -102,7 +104,16 @@ button:disabled { cursor: not-allowed; }
 .feedback--correct span { font-family: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Noto Sans JP', serif; font-size: 34px; font-weight: 700; line-height: .92; letter-spacing: -.12em; writing-mode: vertical-rl; text-orientation: upright; transform: translateX(-2px) scaleX(.9); }
 .feedback--correct small { margin-top: 5px; font-size: 7px; letter-spacing: .17em; }
 @keyframes hankoStamp { 0% { opacity: 0; transform: translate(-50%, -50%) rotate(-8deg) scale(1.7); filter: blur(1px); } 58% { opacity: .92; transform: translate(-50%, -50%) rotate(-2deg) scale(.92); } 78% { transform: translate(-50%, -50%) rotate(-4deg) scale(1.04); } 100% { opacity: 1; transform: translate(-50%, -50%) rotate(-3deg) scale(1); filter: none; } }
-.feedback--incorrect, .feedback--missed { background: #515655; }
+.feedback--incorrect, .feedback--missed { display: grid; justify-items: center; gap: 5px; width: max-content; min-width: 190px; max-width: 82%; padding: 15px 24px 18px; border-radius: 24px; background: rgba(64,69,68,.97); text-align: center; letter-spacing: 0; }
+.feedback--incorrect small, .feedback--missed small { color: #f3c9a0; font-size: 11px; letter-spacing: .14em; }
+.feedback--incorrect b, .feedback--missed b { font-family: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Noto Sans JP', serif; font-size: 34px; line-height: 1.2; }
+.feedback--incorrect i, .feedback--missed i { color: #ecdcc0; font-family: 'Noto Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', sans-serif; font-size: 14px; font-style: normal; font-weight: 500; }
+.feedback--incorrect strong, .feedback--missed strong { font-size: 18px; line-height: 1.3; }
+.pause-button { position: absolute; z-index: 75; top: max(77px, calc(60px + env(safe-area-inset-top))); right: max(10px, env(safe-area-inset-right)); width: 44px; height: 44px; font-size: 20px; }
+.pause-overlay { position: absolute; z-index: 90; inset: 0; display: grid; place-items: center; padding: 24px; background: rgba(250,248,243,.94); }
+.pause-overlay > div { display: grid; justify-items: center; gap: 14px; text-align: center; }
+.pause-overlay h1 { margin: 0; font-family: 'Noto Serif JP', 'Hiragino Mincho ProN', serif; font-size: 35px; }
+.pause-overlay p { margin: 0 0 10px; color: #6d716e; font-size: 14px; }
 .battle-opponent { position: absolute; z-index: 66; right: max(8px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: 68px minmax(0, 150px); align-items: center; pointer-events: none; filter: drop-shadow(0 8px 16px rgba(49,39,25,.1)); animation: opponentLineIn .2s ease-out both, opponentLineOut .28s ease-in 1.55s forwards; }
 @keyframes opponentLineIn { from { opacity: 0; transform: translateX(12px) scale(.97); } }
 @keyframes opponentLineOut { to { opacity: 0; transform: translateX(8px) scale(.98); } }

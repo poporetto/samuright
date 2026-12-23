@@ -255,6 +255,8 @@ const ICON_PATHS: Record<string, React.ReactNode> = {
   clock: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>,
   'chevron-up': <path d="M6 14.5l6-6 6 6" />,
   'chevron-down': <path d="M6 9.5l6 6 6-6" />,
+  back: <path d="M14.5 5.5L8 12l6.5 6.5" />,
+  pause: <path d="M9 6.5v11M15 6.5v11" strokeWidth="2.8" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" strokeWidth="2.6" />,
   diamond: <path d="M12 4.5l7.5 7.5-7.5 7.5L4.5 12z" />,
 }
@@ -316,7 +318,7 @@ function DojoScreen({ level, onLevelChange, onStart, onBack }: { level: JlptLeve
   </main>
 }
 
-function JourneyScreen({ progress, profile, player, level, chapters, words, onChapter, onPart, onFocus, onDaily, onOpen }: { progress: Progress; profile: LearningProfile; player: PlayerProgression; level: JlptLevel; chapters: Chapter[]; words: VocabularyWord[]; onChapter: (chapter: Chapter) => void; onPart: (chapter: Chapter, part: ChapterPart) => void; onFocus: () => void; onDaily: () => void; onOpen: (screen: Screen) => void }) {
+function JourneyScreen({ progress, profile, player, level, chapters, words, onChapter, onPart, onFocus, onDaily, onOpen, onBack }: { progress: Progress; profile: LearningProfile; player: PlayerProgression; level: JlptLevel; chapters: Chapter[]; words: VocabularyWord[]; onChapter: (chapter: Chapter) => void; onPart: (chapter: Chapter, part: ChapterPart) => void; onFocus: () => void; onDaily: () => void; onOpen: (screen: Screen) => void; onBack: () => void }) {
   const weakCount = words.filter((word) => (masteryFor(profile, word)?.level ?? 0) < 2 && (masteryFor(profile, word)?.seen ?? 0) > 0).length
   const mastered = words.filter((word) => (masteryFor(profile, word)?.level ?? 0) >= 4).length
   const rank = rankForXp(player.xp); const dailyDone = player.dailyCompletedDate === dateKey()
@@ -325,6 +327,7 @@ function JourneyScreen({ progress, profile, player, level, chapters, words, onCh
     ?? chapters.find((chapter) => chapter.number <= progress.unlocked && chapter.parts?.length)
   const [expandedChapterId, setExpandedChapterId] = useState<string | null>(firstOpenChapter?.id ?? null)
   return <main className="screen journey-screen">
+    <button className="icon-button screen-back" type="button" onClick={onBack} aria-label="Back to start screen"><Icon name="back" /></button>
     <header className="journey-header"><GameLogo compact /><p className="eyebrow">REN'S JOURNEY</p><h1>Choose a chapter or stage</h1></header>
     {campaignComplete && <section className="journey-complete"><b lang="ja">剣聖</b><span><small>JOURNEY COMPLETE</small><strong>Ren has become a Sword Saint</strong><p>The road continues wherever there is more to learn.</p></span></section>}
     <section className="player-rank"><span><b>RANK {rank.level}</b><small>{rank.title}</small></span><i><em style={{ width: `${rank.percent}%` }} /></i><strong><Icon name="flame" /> {player.streak}</strong></section>
@@ -362,7 +365,7 @@ function JourneyScreen({ progress, profile, player, level, chapters, words, onCh
   </main>
 }
 
-function DialogueScreen({ chapter, lines, onContinue, phase = 'CHAPTER' }: { chapter: Chapter; lines: DialogueLine[]; onContinue: () => void; phase?: 'CHAPTER' | 'EPILOGUE' }) {
+function DialogueScreen({ chapter, lines, onContinue, onBack, phase = 'CHAPTER' }: { chapter: Chapter; lines: DialogueLine[]; onContinue: () => void; onBack?: () => void; phase?: 'CHAPTER' | 'EPILOGUE' }) {
   const [line, setLine] = useState(0)
   const next = () => line < lines.length - 1 ? setLine(line + 1) : onContinue()
   const activeLine = lines[line]
@@ -373,6 +376,8 @@ function DialogueScreen({ chapter, lines, onContinue, phase = 'CHAPTER' }: { cha
     <div className="dialogue-background" aria-hidden="true">
       <img src={chapterBackgrounds[chapter.number]} alt="" draggable="false" />
     </div>
+    {onBack && <button className="icon-button screen-back" type="button" onClick={onBack} aria-label="Back to journey"><Icon name="back" /></button>}
+    <button className="dialogue-skip" type="button" onClick={onContinue} aria-label={phase === 'EPILOGUE' ? 'Skip to results' : 'Skip to battle'}>SKIP</button>
     <header className="dialogue-heading"><p className="eyebrow">{phase === 'EPILOGUE' ? `CHAPTER ${chapter.number} · EPILOGUE` : `CHAPTER ${chapter.number}`}</p><h1>{chapter.title}</h1><p className="chapter-japanese" lang="ja">{chapter.japaneseTitle}</p></header>
     {artwork && <div key={`${speaker}-${line}`} className={`dialogue-art dialogue-art--${speaker}`} aria-hidden="true">
       <img src={artwork} alt="" draggable="false" />
@@ -383,14 +388,23 @@ function DialogueScreen({ chapter, lines, onContinue, phase = 'CHAPTER' }: { cha
   </main>
 }
 
-function GameScreen({ sound, chapter, words, profile, runMode, companionMet, availableCrests, onComplete }: { sound: boolean; chapter: Chapter; words: VocabularyWord[]; profile: LearningProfile; runMode: RunMode; companionMet: boolean; availableCrests: CrestId[]; onComplete: (result: RoundSummary) => void }) {
+function GameScreen({ sound, chapter, words, profile, runMode, companionMet, availableCrests, onComplete, onLeave }: { sound: boolean; chapter: Chapter; words: VocabularyWord[]; profile: LearningProfile; runMode: RunMode; companionMet: boolean; availableCrests: CrestId[]; onComplete: (result: RoundSummary) => void; onLeave: () => void }) {
   const host = useRef<HTMLDivElement>(null); const game = useRef<Phaser.Game | null>(null)
-  const companionTimer = useRef<number | null>(null); const mascotTimer = useRef<number | null>(null); const opponentTimer = useRef<number | null>(null); const battleTimer = useRef<number | null>(null); const correctCheerCount = useRef(0)
+  const companionTimer = useRef<number | null>(null); const mascotTimer = useRef<number | null>(null); const opponentTimer = useRef<number | null>(null); const battleTimer = useRef<number | null>(null); const feedbackTimer = useRef<number | null>(null); const correctCheerCount = useRef(0)
   const [hud, setHud] = useState(initialHud); const [feedback, setFeedback] = useState<Feedback | null>(null)
   const [mascot, setMascot] = useState<{ state: 'idle' | 'track' | 'slash'; dx?: number; dy?: number }>({ state: 'idle' })
   const [companionReaction, setCompanionReaction] = useState<CompanionReaction>({ kind: 'idle', cue: 0 })
   const [opponentLine, setOpponentLine] = useState<string | null>(chapter.opponent.opening)
   const [battleCue, setBattleCue] = useState<{ title: string; message: string } | null>(null)
+  // The scene only listens once it has built its first question, so pausing waits for that.
+  const [ready, setReady] = useState(false); const [paused, setPaused] = useState(false)
+  const changePaused = useCallback((value: boolean) => { setPaused(value); gameEvents.emit('pause', { paused: value }) }, [])
+  useEffect(() => {
+    if (!ready) return
+    const pauseWhenHidden = () => { if (document.hidden) changePaused(true) }
+    document.addEventListener('visibilitychange', pauseWhenHidden)
+    return () => document.removeEventListener('visibilitychange', pauseWhenHidden)
+  }, [changePaused, ready])
   const showCompanion = runMode === 'chapter' ? chapter.number >= 2 : companionMet
   const masterEncounter = runMode === 'chapter' && chapter.opponent.masterEncounter === true
   // The HUD fits one short word per bar, so an opponent goes by the last word of their name; master duels add the stance number.
@@ -406,9 +420,15 @@ function GameScreen({ sound, chapter, words, profile, runMode, companionMet, ava
       }, duration)
     }
     if (runMode === 'chapter' && !chapter.opponent.hidden) showOpponentLine(chapter.opponent.opening, 2800)
-    const offHud = gameEvents.on('hud', setHud)
+    const clearFeedbackTimer = () => { if (feedbackTimer.current !== null) window.clearTimeout(feedbackTimer.current); feedbackTimer.current = null }
+    const offHud = gameEvents.on('hud', (value) => {
+      setHud(value); setReady(true)
+      // A mistake keeps its answer up until the next question arrives, however long a pause lasts.
+      setFeedback((current) => current?.type === 'correct' ? current : null)
+    })
     const offFeedback = gameEvents.on('feedback', (value) => {
-      setFeedback(value); window.setTimeout(() => setFeedback(null), 520)
+      clearFeedbackTimer(); setFeedback(value)
+      if (value.type === 'correct') feedbackTimer.current = window.setTimeout(() => setFeedback(null), 520)
       if (masterEncounter) showOpponentLine(value.type === 'correct' ? chapter.opponent.pressured : chapter.opponent.counter)
       if (!showCompanion) return
 
@@ -449,7 +469,7 @@ function GameScreen({ sound, chapter, words, profile, runMode, companionMet, ava
       }, MASCOT_SLASH_RESET_MS)
     })
     if (host.current) game.current = createGame(host.current, sound, words, profile, runMode, runMode === 'chapter' ? chapter.opponent.id : undefined, masterEncounter, availableCrests)
-    return () => { offHud(); offFeedback(); offComplete(); offBattle(); offMascot(); if (companionTimer.current !== null) window.clearTimeout(companionTimer.current); if (mascotTimer.current !== null) window.clearTimeout(mascotTimer.current); if (opponentTimer.current !== null) window.clearTimeout(opponentTimer.current); if (battleTimer.current !== null) window.clearTimeout(battleTimer.current); game.current?.destroy(true); game.current = null }
+    return () => { offHud(); offFeedback(); offComplete(); offBattle(); offMascot(); clearFeedbackTimer(); if (companionTimer.current !== null) window.clearTimeout(companionTimer.current); if (mascotTimer.current !== null) window.clearTimeout(mascotTimer.current); if (opponentTimer.current !== null) window.clearTimeout(opponentTimer.current); if (battleTimer.current !== null) window.clearTimeout(battleTimer.current); game.current?.destroy(true); game.current = null }
   }, [availableCrests, chapter.opponent.counter, chapter.opponent.hidden, chapter.opponent.id, chapter.opponent.opening, chapter.opponent.pressured, masterEncounter, onComplete, profile, runMode, showCompanion, sound, words])
   return <main className={`screen game-screen game-screen--${runMode}`}><div ref={host} className="game-canvas" />
     <header className="hud">
@@ -466,7 +486,9 @@ function GameScreen({ sound, chapter, words, profile, runMode, companionMet, ava
     {hud.availableCrests.length > 0 && <nav className="crest-rail" aria-label={`Crest techniques. ${hud.crestCharges} charges remaining`}><small>{hud.crestCharges} / 2</small>{hud.availableCrests.map((crest) => { const detail = CRESTS[crest]; const used = hud.usedCrests.includes(crest); return <button key={crest} type="button" className={`crest-button crest-button--${crest} ${used ? 'is-used' : ''}`} disabled={used || hud.crestCharges <= 0} onClick={() => gameEvents.emit('crest', { crest })} aria-label={`${detail.name} Crest: ${detail.technique}. ${detail.shortEffect}. ${used ? 'Already used' : 'Tap to activate'}`}><b lang="ja">{detail.kanji}</b><span>{detail.name}</span></button> })}</nav>}
     {runMode === 'chapter' && !chapter.opponent.hidden && opponentLine && <aside key={opponentLine} className="battle-opponent" aria-live="polite"><div className="battle-opponent__portrait"><img src={castArtwork[chapter.opponent.id]} alt={chapter.opponent.name} /></div><div className="battle-opponent__bubble"><span>{chapter.opponent.name}</span><small>{chapter.opponent.title}</small><p>{opponentLine}</p></div></aside>}
     {battleCue && <div key={battleCue.title} className="battle-cue" aria-live="assertive"><b>{battleCue.title}</b><span>{battleCue.message}</span></div>}
-    {feedback && <div className={`feedback feedback--${feedback.type}`}>{feedback.type === 'correct' ? <><span lang="ja">正解</span><small>CORRECT</small></> : feedback.message}</div>}{showCompanion && <CompanionMascot key={`${companionReaction.kind}-${companionReaction.cue}`} reaction={companionReaction} />}<Mascot {...mascot} />
+    {feedback && <div className={`feedback feedback--${feedback.type}`}>{feedback.type === 'correct' ? <><span lang="ja">正解</span><small>CORRECT</small></> : <><small>{feedback.message}</small><b lang="ja">{feedback.word.japanese}</b>{feedback.word.reading !== feedback.word.japanese && <i lang="ja">{feedback.word.reading}</i>}<strong>{feedback.word.meaning}</strong></>}</div>}{showCompanion && <CompanionMascot key={`${companionReaction.kind}-${companionReaction.cue}`} reaction={companionReaction} />}<Mascot {...mascot} />
+    {ready && <button className="icon-button pause-button" type="button" onClick={() => changePaused(true)} aria-label="Pause"><Icon name="pause" /></button>}
+    {paused && <section className="pause-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title"><div><h1 id="pause-title">Paused</h1><p>If you leave now, this round will not be saved.</p><button className="primary-button" type="button" autoFocus onClick={() => changePaused(false)}>RESUME</button><button className="secondary-button" type="button" onClick={onLeave}>{runMode === 'dojo' ? 'LEAVE TRAINING' : 'LEAVE BATTLE'}</button></div></section>}
   </main>
 }
 
@@ -619,8 +641,8 @@ export default function App() {
   if (screen === 'start') return <StartScreen sound={sound} setSound={setSound} onStory={() => setScreen('level')} onDojo={() => setScreen('dojo')} onAbout={() => { setLicensesReturn('start'); setScreen('licenses') }} />
   if (screen === 'level') return <LevelScreen selected={jlptLevel} onSelect={chooseLevel} onBack={() => setScreen('start')} />
   if (screen === 'dojo') return <DojoScreen level={jlptLevel} onLevelChange={chooseDojoLevel} onStart={startDojo} onBack={() => setScreen('start')} />
-  if (screen === 'journey') return <JourneyScreen progress={progress} profile={learning} player={player} level={jlptLevel} chapters={chapters} words={vocabulary} onChapter={chooseChapter} onPart={choosePart} onFocus={startFocus} onDaily={startDaily} onOpen={setScreen} />
-  if (screen === 'dialogue') return <DialogueScreen chapter={activeStory} lines={activeStory.intro} onContinue={startRound} />
+  if (screen === 'journey') return <JourneyScreen progress={progress} profile={learning} player={player} level={jlptLevel} chapters={chapters} words={vocabulary} onChapter={chooseChapter} onPart={choosePart} onFocus={startFocus} onDaily={startDaily} onOpen={setScreen} onBack={() => setScreen('start')} />
+  if (screen === 'dialogue') return <DialogueScreen chapter={activeStory} lines={activeStory.intro} onContinue={startRound} onBack={() => { setSelectedPart(null); setScreen('journey') }} />
   if (screen === 'epilogue') return <DialogueScreen chapter={activeStory} lines={activeStory.epilogue} phase="EPILOGUE" onContinue={() => setScreen('results')} />
   if (screen === 'results' && result) return <ResultsScreen chapter={activeStory} result={result} passed={result.mode !== 'chapter' || (result.attempted ? result.correct / result.attempted >= .7 : false)} earnedXp={earnedXp} newAchievements={newAchievements} player={player} storyCrest={selectedPart?.number === chapter.parts?.length ? storyCrests[chapter.number] : undefined} campaignComplete={result.mode === 'chapter' && chapter.number === chapters.length && selectedPart?.number === chapter.parts?.length && (result.attempted ? result.correct / result.attempted >= .7 : false)} onJourney={() => { setSelectedPart(null); setScreen('journey') }} onReplay={() => runMode === 'focus' ? startFocus() : runMode === 'daily' ? startDaily() : runMode === 'dojo' ? startDojo() : setScreen('dialogue')} onReview={() => setScreen('review')} />
   if (screen === 'review' && reviewWords.length) return <ReviewScreen words={reviewWords} onDone={() => setScreen('results')} />
@@ -629,5 +651,5 @@ export default function App() {
   if (screen === 'achievements') return <AchievementsScreen player={player} onBack={() => setScreen('journey')} onHistory={() => setScreen('history')} />
   if (screen === 'settings') return <SettingsScreen level={jlptLevel} onChangeLevel={() => setScreen('level')} onBack={() => setScreen('journey')} onReset={resetAll} onLicenses={() => { setLicensesReturn('settings'); setScreen('licenses') }} />
   if (screen === 'licenses') return <LicensesScreen onBack={() => setScreen(licensesReturn)} />
-  return <GameScreen sound={sound} chapter={activeStory} words={runMode === 'chapter' ? activeStory.words : reviewWords} profile={learning} runMode={runMode} companionMet={progress.companionMet} availableCrests={unlockedCrests(progress.completedParts)} onComplete={complete} />
+  return <GameScreen sound={sound} chapter={activeStory} words={runMode === 'chapter' ? activeStory.words : reviewWords} profile={learning} runMode={runMode} companionMet={progress.companionMet} availableCrests={unlockedCrests(progress.completedParts)} onComplete={complete} onLeave={() => { setSelectedPart(null); setScreen(runMode === 'dojo' ? 'dojo' : 'journey') }} />
 }
