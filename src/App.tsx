@@ -17,6 +17,7 @@ type Progress = { unlocked: number; completed: string[]; completedParts: string[
 const defaultProgress: Progress = { unlocked: 1, completed: [], completedParts: [], bestScores: {}, companionMet: false }
 const musicMoodForScreen = (screen: Screen): MusicMood => screen === 'game' ? 'battle' : screen === 'epilogue' || screen === 'results' ? 'victory' : screen === 'start' || screen === 'level' ? 'menu' : 'journey'
 const initialHud: HudState = { score: 0, lives: STARTING_LIVES, combo: 0, secondsLeft: ROUND_SECONDS, current: { japanese: '食べる', reading: 'たべる', meaning: 'to eat' }, prompt: '食べる', promptLabel: 'Slash the meaning of', promptReading: 'たべる', mode: 'japanese-meaning', focus: STORY_FOCUS, maxFocus: STORY_FOCUS, resolve: STORY_RESOLVE, maxResolve: STORY_RESOLVE, battlePhase: 1, crestCharges: 2, availableCrests: [], usedCrests: [] }
+const gameLogo = `${import.meta.env.BASE_URL}assets/branding/kotodo-logo-v1.png`
 const mascotAnimation = `${import.meta.env.BASE_URL}assets/mascot/ren-v18-consistent-strip.png`
 const MASCOT_FRAME_COUNT = 28
 const companionAnimation = `${import.meta.env.BASE_URL}assets/mascot/companion-core-smooth-v5-strip.png`
@@ -275,12 +276,16 @@ function SoundIcon({ muted }: { muted: boolean }) {
   </svg>
 }
 
+function GameLogo({ compact = false }: { compact?: boolean }) {
+  return <div className={`brand${compact ? ' brand--small' : ''}`}><img src={gameLogo} alt="Kotodō — The Way of Words" width={2172} height={724} draggable={false} /></div>
+}
+
 function StartScreen({ sound, setSound, onStory, onDojo, onAbout }: { sound: boolean; setSound: (value: boolean) => void; onStory: () => void; onDojo: () => void; onAbout: () => void }) {
   const beginWithAudio = (action: () => void) => { void unlockMusic(); action() }
   return <main className="screen start-screen">
     <div className="start-key-art" aria-hidden="true"><img src={startScreenKeyArt} alt="" draggable="false" /></div>
     <button className="icon-button sound-button" onClick={() => beginWithAudio(() => setSound(!sound))} aria-label={sound ? 'Mute sound' : 'Enable sound'}><SoundIcon muted={!sound} /></button>
-    <div className="brand">SAMURIGHT</div>
+    <GameLogo />
     <section className="start-copy"><p className="eyebrow">A journey through words.</p><h1 lang="ja">旅</h1><p className="translation">the journey</p><div className="mode-actions"><button className="primary-button" onClick={() => beginWithAudio(onStory)}>STORY MODE</button><button className="dojo-button" onClick={() => beginWithAudio(onDojo)}><span>DOJO MODE</span><small>Quick training · High score</small></button></div><p className="swipe-hint"><span>↔</span> Swipe through the right answer</p><button className="text-button start-about" onClick={onAbout}>About &amp; licenses</button></section>
   </main>
 }
@@ -320,7 +325,7 @@ function JourneyScreen({ progress, profile, player, level, chapters, words, onCh
     ?? chapters.find((chapter) => chapter.number <= progress.unlocked && chapter.parts?.length)
   const [expandedChapterId, setExpandedChapterId] = useState<string | null>(firstOpenChapter?.id ?? null)
   return <main className="screen journey-screen">
-    <header className="journey-header"><div className="brand brand--small">SAMURIGHT</div><p className="eyebrow">REN'S JOURNEY</p><h1>Choose a chapter or stage</h1></header>
+    <header className="journey-header"><GameLogo compact /><p className="eyebrow">REN'S JOURNEY</p><h1>Choose a chapter or stage</h1></header>
     {campaignComplete && <section className="journey-complete"><b lang="ja">剣聖</b><span><small>JOURNEY COMPLETE</small><strong>Ren has become a Sword Saint</strong><p>The road continues wherever there is more to learn.</p></span></section>}
     <section className="player-rank"><span><b>RANK {rank.level}</b><small>{rank.title}</small></span><i><em style={{ width: `${rank.percent}%` }} /></i><strong><Icon name="flame" /> {player.streak}</strong></section>
     <section className="chapter-list">
@@ -491,7 +496,7 @@ function AchievementsScreen({ player, onBack, onHistory }: { player: PlayerProgr
 
 function SettingsScreen({ level, onChangeLevel, onBack, onReset, onLicenses }: { level: JlptLevel; onChangeLevel: () => void; onBack: () => void; onReset: () => void; onLicenses: () => void }) {
   const [confirming, setConfirming] = useState(false)
-  return <main className="screen library-screen"><SubHeader title="Settings" onBack={onBack} /><section className="settings-card"><h2>Japanese level</h2><p>Your current path uses {level} vocabulary. Changing level keeps your existing progress.</p><button className="level-change-button" onClick={onChangeLevel}>CHANGE JLPT LEVEL</button></section><section className="settings-card"><h2>Learning data</h2><p>Progress is stored only on this device.</p>{confirming ? <div className="reset-confirm"><p>Erase chapters, mastery, scores, and history?</p><button onClick={onReset}>YES, ERASE</button><button onClick={() => setConfirming(false)}>CANCEL</button></div> : <button className="danger-button" onClick={() => setConfirming(true)}>RESET ALL PROGRESS</button>}</section><section className="settings-card"><h2>About</h2><p>Samuright is built on open Japanese dictionary data. See who made it possible and the licenses that apply.</p><button className="level-change-button" onClick={onLicenses}>ABOUT &amp; LICENSES</button></section></main>
+  return <main className="screen library-screen"><SubHeader title="Settings" onBack={onBack} /><section className="settings-card"><h2>Japanese level</h2><p>Your current path uses {level} vocabulary. Changing level keeps your existing progress.</p><button className="level-change-button" onClick={onChangeLevel}>CHANGE JLPT LEVEL</button></section><section className="settings-card"><h2>Learning data</h2><p>Progress is stored only on this device.</p>{confirming ? <div className="reset-confirm"><p>Erase chapters, mastery, scores, and history?</p><button onClick={onReset}>YES, ERASE</button><button onClick={() => setConfirming(false)}>CANCEL</button></div> : <button className="danger-button" onClick={() => setConfirming(true)}>RESET ALL PROGRESS</button>}</section><section className="settings-card"><h2>About</h2><p>Kotodō is built on open Japanese dictionary data. See who made it possible and the licenses that apply.</p><button className="level-change-button" onClick={onLicenses}>ABOUT &amp; LICENSES</button></section></main>
 }
 
 const LICENSE_SOURCES = [
@@ -504,7 +509,7 @@ const LICENSE_SOURCES = [
 
 function LicensesScreen({ onBack }: { onBack: () => void }) {
   return <main className="screen library-screen licenses-screen"><SubHeader title="About & Licenses" onBack={onBack} />
-    <section className="settings-card"><h2>Samuright</h2><p>A Japanese vocabulary slash game. Story, artwork, and code © Andrias Taniwan. Progress is stored only on this device and nothing is sent anywhere.</p></section>
+    <section className="settings-card"><h2>Kotodō</h2><p>A Japanese vocabulary slash game. Story, artwork, and code © Andrias Taniwan. Progress is stored only on this device and nothing is sent anywhere.</p></section>
     <section className="settings-card"><h2>Vocabulary data</h2><p>The N5–N1 word decks are derived from open dictionary and community data. The JLPT does not publish official vocabulary lists, so the level assignments are widely used community approximations rather than test specifications.</p><p>The derived deck data is distributed under the <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">Creative Commons Attribution-ShareAlike 4.0</a> license, and any dataset derived from it must be shared under the same terms. The EDRDG files are used in conformance with the group’s <a href="https://www.edrdg.org/edrdg/licence.html" target="_blank" rel="noreferrer">licence</a>.</p>
       <ul className="license-list">{LICENSE_SOURCES.map((source) => <li key={source.name}><strong>{source.name}</strong><span>{source.role}</span><small>{source.license} · <a href={source.url} target="_blank" rel="noreferrer">{source.url.replace(/^https?:\/\//, '')}</a></small></li>)}</ul>
     </section>
@@ -515,7 +520,7 @@ function ResultsScreen({ chapter, result, passed, earnedXp, newAchievements, pla
   const accuracy = result.attempted ? Math.round(result.correct / result.attempted * 100) : 0
   const review = uniqueWords(result.incorrect).slice(0, 4)
   const rank = rankForXp(player.xp)
-  return <main className="screen results-screen"><div className="brand brand--small">SAMURIGHT</div><p className="eyebrow">{campaignComplete ? 'JOURNEY COMPLETE' : result.mode === 'daily' ? 'DAILY CHALLENGE COMPLETE' : result.mode === 'dojo' ? 'DOJO TRAINING COMPLETE' : result.mode === 'focus' ? 'FOCUS TRAINING' : passed ? `CHAPTER ${chapter.number} CLEARED` : `CHAPTER ${chapter.number} · KEEP TRAINING`}</p><h1 className="final-score">{result.score.toLocaleString()}</h1><p className="score-label">FINAL SCORE</p>
+  return <main className="screen results-screen"><GameLogo compact /><p className="eyebrow">{campaignComplete ? 'JOURNEY COMPLETE' : result.mode === 'daily' ? 'DAILY CHALLENGE COMPLETE' : result.mode === 'dojo' ? 'DOJO TRAINING COMPLETE' : result.mode === 'focus' ? 'FOCUS TRAINING' : passed ? `CHAPTER ${chapter.number} CLEARED` : `CHAPTER ${chapter.number} · KEEP TRAINING`}</p><h1 className="final-score">{result.score.toLocaleString()}</h1><p className="score-label">FINAL SCORE</p>
     <div className="stats"><div><small>Accuracy</small><strong>{accuracy}%</strong></div><div><small>Best Combo</small><strong>{result.bestCombo}</strong></div><div><small>Correct</small><strong>{result.correct}/{result.attempted}</strong></div></div>
     <section className="review"><h2>Review these words</h2>{review.length ? review.map((word) => <div className="review-row" key={wordKey(word)}><span>!</span><b lang="ja">{word.japanese}</b><small>{word.meaning}</small></div>) : <p className="perfect">Perfect round. Your path is sharp.</p>}</section>
     <section className="reward-card"><span><b>+{earnedXp} XP</b><small>RANK {rank.level} · {rank.title}</small></span><i><em style={{ width: `${rank.percent}%` }} /></i><strong><Icon name="flame" /> {player.streak} day streak</strong></section>
